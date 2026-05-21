@@ -1,0 +1,9 @@
+mall:
+  datasource:
+    #数据库驱动
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    host: localhost
+    port: 3306
+    database: mall_master
+    username: root
+    password: 1234
