@@ -1,15 +1,16 @@
 package com.wsh.hpu.admin.controller;
 
 import com.wsh.hpu.admin.service.PmsBrandService;
+import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.Api.Result;
+import com.wsh.hpu.pojo.dto.PmsBrandDTO;
+import com.wsh.hpu.pojo.vo.PmsBrandPageVO;
+import com.wsh.hpu.pojo.vo.PmsBrandVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import com.wsh.hpu.pojo.entity.PmsProduct;
 
 import java.util.List;
@@ -28,11 +29,89 @@ public class PmsBrandController {
      */
     @GetMapping("/listAll")
     @Operation(summary = "获取所有品牌")
-    public Result<List<PmsProduct>> listAll() {
+    public Result<List<PmsBrandVO>> listAll() {
         log.info("获取所有品牌");
-        List<PmsProduct> result = pmsBrandService.listAll();
+        List<PmsBrandVO> result = pmsBrandService.listAll();
         return Result.success(result);
     }
+
+    /**
+     * 获取品牌分页列表
+     * @param pmsBrandPageVO
+     * @return
+     */
+    @GetMapping("/list")
+    @Operation(summary = "获取品牌分页列表")
+    public Result<PageResult> brandPage(PmsBrandPageVO pmsBrandPageVO){
+        log.info("获取品牌分页列表{}", pmsBrandPageVO);
+        PageResult result = pmsBrandService.brandPage(pmsBrandPageVO);
+        return Result.success(result);
+    }
+    /**
+     * 获取品牌详情
+     * @param id
+     * @return
+     */
+
+    @GetMapping("/{id}")
+    @Operation(summary = "获取品牌详情")
+    public Result<PmsBrandVO> getBrand(@PathVariable Long id) {
+        log.info("获取品牌详情{}", id);
+        PmsBrandVO result = pmsBrandService.getBrandById(id);
+        return Result.success(result);
+    }
+
+    /**
+     * 添加品牌
+     * @param pmsBrandDTO
+     * @return
+     */
+    @PostMapping("create")
+    @Operation(summary = "添加品牌")
+    public Result createBrand(@RequestBody PmsBrandDTO pmsBrandDTO) {
+        log.info("添加品牌{}", pmsBrandDTO);
+        pmsBrandService.createBrand(pmsBrandDTO);
+        return Result.success();
+    }
+
+    /**
+     * 更新品牌
+     * @param id
+     * @param pmsBrandDTO
+     * @return
+     */
+    @PostMapping("/update/{id}")
+    @Operation(summary = "修改品牌")
+    public Result updateBrand(@PathVariable Long id, @RequestBody PmsBrandDTO pmsBrandDTO) {
+        log.info("更新品牌{}", pmsBrandDTO);
+        pmsBrandService.updateBrand(id, pmsBrandDTO);
+        return Result.success();
+    }
+    /**
+     * 删除品牌
+     * @param id
+     * @return
+     */
+    @DeleteMapping("/delete/{id}")
+    @Operation(summary = "删除品牌")
+    public Result deleteBrand(@PathVariable Long id) {
+        log.info("删除品牌{}", id);
+        pmsBrandService.deleteBrand(id);
+        return Result.success();
+    }
+
+    @PostMapping("/update/showStatus")
+    @Operation(summary = "批量修改品牌显示状态")
+    public Result updateShowStatus(@RequestParam("ids") List<Long> ids,
+                                   @RequestParam("showStatus") Integer showStatus) {
+        log.info("批量修改品牌显示状态{}", ids);
+        pmsBrandService.updateShowStatus(ids, showStatus);
+        return Result.success();
+    }
+
+
+
+
 
 
 }

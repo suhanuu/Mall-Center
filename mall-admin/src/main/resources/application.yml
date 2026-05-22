@@ -23,6 +23,22 @@ spring:
       test-while-idle: true
       test-on-borrow: false
       test-on-return: false
+  data:
+    redis:
+      host: ${mall.redis.host}
+      port: ${mall.redis.port}
+      password: ${mall.redis.password}
+      database: ${mall.redis.database}
+
+# 阿里云OSS配置
+aliyun:
+  oss:
+    endpoint: ${mall.alioss.endpoint}
+    access-key-id: ${mall.alioss.access-key-id}
+    access-key-secret: ${mall.alioss.access-key-secret}
+    bucket-name: ${mall.alioss.bucket-name}
+
+
 
 mybatis:
   # 配置文件位置
@@ -48,6 +64,8 @@ logging:
     root: INFO
     com.wsh.hpu.admin: DEBUG
     com.wsh.hpu.admin.mapper: DEBUG
+
+
 
 jwt:
   admin:

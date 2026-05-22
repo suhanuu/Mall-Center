@@ -12,6 +12,6 @@ import java.util.List;
 @AllArgsConstructor
 public class PageResult implements Serializable {
     private List<?> records;//当前页数据集合
-    private int total;//总记录数
+    private long total;//总记录数
 
 }

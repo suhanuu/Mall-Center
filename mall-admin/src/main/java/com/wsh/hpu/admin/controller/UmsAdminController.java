@@ -1,8 +1,10 @@
 package com.wsh.hpu.admin.controller;
 
 import com.wsh.hpu.admin.service.UmsAdminService;
+import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.Api.Result;
 import com.wsh.hpu.pojo.dto.AdminLoginDTO;
+import com.wsh.hpu.pojo.dto.AdminPageDTO;
 import com.wsh.hpu.pojo.dto.UmsAdminDTO;
 import com.wsh.hpu.pojo.vo.AdminLoginVO;
 import com.wsh.hpu.pojo.vo.UmsAdminVO;
@@ -66,4 +68,62 @@ public class UmsAdminController {
         umsAdminService.logout();
         return Result.success();
     }
+
+    /**
+     * 用户列表
+     * @param adminPageDTO
+     * @return
+     */
+    @GetMapping("/list")
+    @Operation(summary = "用户列表")
+    public Result<PageResult> userList(AdminPageDTO adminPageDTO)
+    {
+        log.info("用户分页{}", adminPageDTO);
+        PageResult pageResult = umsAdminService.userList(adminPageDTO);
+        return Result.success(pageResult);
+    }
+    @GetMapping("/{id}")
+    @Operation(summary = "获取单个用户")
+    public Result<UmsAdminVO> getUser(@PathVariable("id") Long id)
+    {
+        log.info("获取用户{}", id);
+        return Result.success(umsAdminService.getUserById(id));
+    }
+
+    /**
+     * 更新用户
+     * @param id
+     * @param umsAdminDTO
+     * @return
+     */
+    @PostMapping("/update/{id}")
+    @Operation(summary = "更新用户")
+    public Result updateUser(@PathVariable Long id, @RequestBody UmsAdminDTO umsAdminDTO) {
+        log.info("用户id:{},更新用户{}", id,umsAdminDTO);
+        umsAdminService.updateUser(id, umsAdminDTO);
+        return Result.success();
+    }
+
+    /**
+     * 删除用户
+     * @param id
+     * @return
+     */
+    @DeleteMapping("/delete/{id}")
+    @Operation(summary = "删除用户")
+    public Result deleteUser(@PathVariable Long id) {
+        log.info("用户id:{},删除用户", id);
+        umsAdminService.deleteUser(id);
+        return Result.success();
+    }
+
+    @PostMapping("/updateStatus/{id}")
+    @Operation(summary = "更新用户状态")
+    public Result updateStatus(@PathVariable Long id, @RequestParam Integer status) {
+        log.info("用户id:{},更新用户状态{}", id, status);
+        umsAdminService.updateStatus(id, status);
+        return Result.success();
+    }
+
+
 }

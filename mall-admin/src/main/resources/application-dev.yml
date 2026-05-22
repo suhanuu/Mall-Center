@@ -7,3 +7,21 @@ mall:
     database: mall_master
     username: root
     password: 1234
+
+  #redis
+  redis:
+    host: localhost
+    port: 6379
+    password: 1234
+    database: 2
+
+  #AliYunOss
+  alioss:
+    access-key-id: LTAI5tG9ciFjZiBPC6exHQtj
+    access-key-secret: h79pG3oePuFJVAzChUcHsIFUAT6UAR
+    bucket-name: wsh-mall-master
+    endpoint: oss-cn-beijing.aliyuncs.com
+
+
+
+

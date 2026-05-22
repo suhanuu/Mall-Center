@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -17,6 +18,11 @@ import org.springframework.web.servlet.HandlerInterceptor;
 public class JwtTokenInterceptor implements HandlerInterceptor {
     @Autowired
     private JwtProperties jwtProperties;
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
+    private static final String TOKEN_PREFIX = "admin:token:";
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         // 1. 从请求头中获取 token
@@ -31,8 +37,19 @@ public class JwtTokenInterceptor implements HandlerInterceptor {
             log.info("jwt校验:{}", token);
             token = token.substring(7); // 去掉 "Bearer " 前缀，提取真正的 token
             Claims claims = JwtUtil.parseJWT(jwtProperties.getAdminSecretKey(), token);
-            Long empId = Long.valueOf(claims.get("id").toString());
-            BaseContext.setCurrentId(empId); //设置当前登录用户id
+            Long adminId = Long.valueOf(claims.get("id").toString());
+
+            //redis缓存验证token是否存在
+            String redisKey = TOKEN_PREFIX + adminId;
+            String cacheToken = stringRedisTemplate.opsForValue().get(redisKey);
+            if(cacheToken == null || !cacheToken.equals(token))
+            {
+                log.info("token已过期或不存在");
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return false;
+            }
+            BaseContext.setCurrentId(adminId); //设置当前登录用户id
+            log.info("验证通过");
             //3、通过，放行
             return true;
         } catch (Exception ex) {

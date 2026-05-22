@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.wsh.hpu.admin.mapper.PmsBrandMapper">
+
+    <update id="updateShowStatus">
+        update pms_brand
+        set show_status = #{showStatus}
+        where id in
+        <foreach item="item" index="index" collection="ids" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+    </update>
+</mapper>
