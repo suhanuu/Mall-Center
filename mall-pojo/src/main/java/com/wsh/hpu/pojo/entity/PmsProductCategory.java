@@ -54,6 +54,11 @@ public class PmsProductCategory implements Serializable {
     private Integer showStatus;
 
     /**
+     * 导航栏显示状态：0->不显示 1->显示
+     */
+    private Integer navStatus;
+
+    /**
      * 排序
      */
     private Integer sort;
@@ -64,10 +69,5 @@ public class PmsProductCategory implements Serializable {
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
-    /**
-     * 子分类
-     */
-    @TableField(exist = false)
-    private List<PmsProductCategory> children;
 
 }

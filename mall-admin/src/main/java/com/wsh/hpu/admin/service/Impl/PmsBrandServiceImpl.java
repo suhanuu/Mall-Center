@@ -8,18 +8,14 @@ import com.wsh.hpu.admin.service.PmsBrandService;
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.pojo.dto.PmsBrandDTO;
 import com.wsh.hpu.pojo.entity.PmsBrand;
-import com.wsh.hpu.pojo.entity.PmsProduct;
-import com.wsh.hpu.pojo.vo.PmsBrandPageVO;
+import com.wsh.hpu.pojo.dto.PmsBrandPageDTO;
 import com.wsh.hpu.pojo.vo.PmsBrandVO;
-import org.apache.ibatis.annotations.Param;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import org.springframework.web.bind.annotation.PostMapping;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class PmsBrandServiceImpl implements PmsBrandService {
@@ -39,14 +35,14 @@ public class PmsBrandServiceImpl implements PmsBrandService {
      * 分页查询品牌
      */
     @Override
-    public PageResult brandPage(PmsBrandPageVO pmsBrandPageVO) {
+    public PageResult brandPage(PmsBrandPageDTO pmsBrandPageDTO) {
         // 1. 创建分页对象
-        Page<PmsBrand> page = new Page<>(pmsBrandPageVO.getPageNum(), pmsBrandPageVO.getPageSize());
+        Page<PmsBrand> page = new Page<>(pmsBrandPageDTO.getPageNum(), pmsBrandPageDTO.getPageSize());
 
         // 2. 构建查询条件
         LambdaQueryWrapper<PmsBrand> wrapper = new LambdaQueryWrapper<>();
 
-        String keyword = pmsBrandPageVO.getKeyword();
+        String keyword = pmsBrandPageDTO.getKeyword();
         // 关键字搜索：品牌名称模糊查询
         if (StringUtils.hasText(keyword)) {
             wrapper.like(PmsBrand::getName, keyword);

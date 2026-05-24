@@ -4,21 +4,20 @@ import com.wsh.hpu.admin.service.PmsBrandService;
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.Api.Result;
 import com.wsh.hpu.pojo.dto.PmsBrandDTO;
-import com.wsh.hpu.pojo.vo.PmsBrandPageVO;
+import com.wsh.hpu.pojo.dto.PmsBrandPageDTO;
 import com.wsh.hpu.pojo.vo.PmsBrandVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import com.wsh.hpu.pojo.entity.PmsProduct;
 
 import java.util.List;
 
 @RestController
 @Slf4j
 @RequestMapping("/brand")
-@Tag(name = "商品管理")
+@Tag(name = "商品品牌管理")
 public class PmsBrandController {
 
     @Autowired
@@ -37,14 +36,14 @@ public class PmsBrandController {
 
     /**
      * 获取品牌分页列表
-     * @param pmsBrandPageVO
+     * @param pmsBrandPageDTO
      * @return
      */
     @GetMapping("/list")
     @Operation(summary = "获取品牌分页列表")
-    public Result<PageResult> brandPage(PmsBrandPageVO pmsBrandPageVO){
-        log.info("获取品牌分页列表{}", pmsBrandPageVO);
-        PageResult result = pmsBrandService.brandPage(pmsBrandPageVO);
+    public Result<PageResult> brandPage(PmsBrandPageDTO pmsBrandPageDTO){
+        log.info("获取品牌分页列表{}", pmsBrandPageDTO);
+        PageResult result = pmsBrandService.brandPage(pmsBrandPageDTO);
         return Result.success(result);
     }
     /**

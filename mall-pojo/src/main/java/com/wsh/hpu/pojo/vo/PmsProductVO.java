@@ -1,68 +1,91 @@
 package com.wsh.hpu.pojo.vo;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.wsh.hpu.pojo.entity.PmsProductCategory;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
 @Builder
 public class PmsProductVO {
     /**
      * 主键ID
      */
-    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
     /**
-     * 父分类ID (0表示一级分类)
+     * 品牌id
      */
-    private Long parentId;
+    private Long brandId;
 
     /**
-     * 分类名称
+     * 关联商品分类表
+     */
+    private Long productCategoryId;
+
+    /**
+     * 商品名称
      */
     private String name;
 
     /**
-     * 分类级别: 0->1级 1->2级
+     * 商品主图
      */
-    private Integer level;
+    private String pic;
 
     /**
-     * 分类图标
+     * 货号
      */
-    private String icon;
+    private String productSn;
 
     /**
-     * 显示状态：0->不显示 1->显示
+     * 商品价格
      */
-    private Integer showStatus;
+    private BigDecimal price;
 
     /**
-     * 排序
+     * 库存
+     */
+    private Integer stock;
+
+    /**
+     * 上架状态：0->下架 1->上架
+     */
+    private Integer publishStatus;
+
+    /**
+     * 副标题/卖点
+     */
+    private String subTitle;
+
+    /**
+     * 商品描述
+     */
+    private String description;
+
+    /**
+     * 搜索关键字
+     */
+    private String keywords;
+
+    /**
+     * 排序字段
      */
     private Integer sort;
 
     /**
-     * 创建时间
+     * 商品Sku
      */
-    @TableField(fill = FieldFill.INSERT)
-    private LocalDateTime createTime;
+    private List<PmsSkuStockVO> skuStatusList;
 
     /**
-     * 子分类
+     * 父分类
      */
-    @TableField(exist = false)
-    private List<PmsProductCategory> children;
+    private Long cateParentId;
 }

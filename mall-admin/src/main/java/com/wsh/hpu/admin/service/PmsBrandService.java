@@ -2,8 +2,7 @@ package com.wsh.hpu.admin.service;
 
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.pojo.dto.PmsBrandDTO;
-import com.wsh.hpu.pojo.entity.PmsProduct;
-import com.wsh.hpu.pojo.vo.PmsBrandPageVO;
+import com.wsh.hpu.pojo.dto.PmsBrandPageDTO;
 import com.wsh.hpu.pojo.vo.PmsBrandVO;
 
 import java.util.List;
@@ -16,10 +15,10 @@ public interface PmsBrandService {
 
     /**
      * 分页获取品牌列表
-     * @param pmsBrandPageVO
+     * @param pmsBrandPageDTO
      * @return
      */
-    PageResult brandPage(PmsBrandPageVO pmsBrandPageVO);
+    PageResult brandPage(PmsBrandPageDTO pmsBrandPageDTO);
 
     /**
      * 获取品牌详情
