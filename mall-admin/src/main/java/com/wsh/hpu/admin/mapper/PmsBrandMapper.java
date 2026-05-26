@@ -1,9 +1,8 @@
 package com.wsh.hpu.admin.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.wsh.hpu.pojo.entity.PmsBrand;
-import com.wsh.hpu.pojo.entity.PmsProduct;
-import com.wsh.hpu.pojo.vo.PmsBrandVO;
+import com.wsh.hpu.pojo.entity.admin.PmsBrand;
+import com.wsh.hpu.pojo.vo.admin.PmsBrandVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 

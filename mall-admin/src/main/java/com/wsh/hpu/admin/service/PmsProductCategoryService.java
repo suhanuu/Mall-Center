@@ -1,9 +1,9 @@
 package com.wsh.hpu.admin.service;
 
 import com.wsh.hpu.common.Api.PageResult;
-import com.wsh.hpu.pojo.dto.PmsProductCategoryDTO;
-import com.wsh.hpu.pojo.dto.PmsProductCategoryPageDTO;
-import com.wsh.hpu.pojo.vo.PmsProductCategoryVO;
+import com.wsh.hpu.pojo.dto.admin.PmsProductCategoryDTO;
+import com.wsh.hpu.pojo.dto.admin.PmsProductCategoryPageDTO;
+import com.wsh.hpu.pojo.vo.admin.PmsProductCategoryVO;
 import jakarta.validation.Valid;
 
 import java.util.List;

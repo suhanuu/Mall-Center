@@ -1,7 +1,7 @@
 package com.wsh.hpu.admin.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.wsh.hpu.pojo.entity.PmsProductCategory;
+import com.wsh.hpu.pojo.entity.admin.PmsProductCategory;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.List;

@@ -2,8 +2,8 @@ package com.wsh.hpu.admin.controller;
 
 import com.wsh.hpu.admin.service.PmsSkuStockService;
 import com.wsh.hpu.common.Api.Result;
-import com.wsh.hpu.pojo.dto.PmsSkuStockDTO;
-import com.wsh.hpu.pojo.vo.PmsSkuStockVO;
+import com.wsh.hpu.pojo.dto.admin.PmsSkuStockDTO;
+import com.wsh.hpu.pojo.vo.admin.PmsSkuStockVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;

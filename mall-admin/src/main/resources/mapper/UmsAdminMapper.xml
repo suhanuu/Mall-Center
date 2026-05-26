@@ -23,7 +23,7 @@
     </update>
 
 <!--    根据id查询用户-->
-    <select id="searchById" resultType="com.wsh.hpu.pojo.entity.UmsAdmin">
+    <select id="searchById" resultType="com.wsh.hpu.pojo.entity.admin.UmsAdmin">
         select * from ums_admin where id = #{id}
     </select>
 </mapper>

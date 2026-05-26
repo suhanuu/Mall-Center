@@ -1,11 +1,11 @@
 package com.wsh.hpu.admin.service;
 
 import com.wsh.hpu.common.Api.PageResult;
-import com.wsh.hpu.pojo.dto.AdminLoginDTO;
-import com.wsh.hpu.pojo.dto.AdminPageDTO;
-import com.wsh.hpu.pojo.dto.UmsAdminDTO;
-import com.wsh.hpu.pojo.vo.AdminLoginVO;
-import com.wsh.hpu.pojo.vo.UmsAdminVO;
+import com.wsh.hpu.pojo.dto.admin.AdminLoginDTO;
+import com.wsh.hpu.pojo.dto.admin.AdminPageDTO;
+import com.wsh.hpu.pojo.dto.admin.UmsAdminDTO;
+import com.wsh.hpu.pojo.vo.admin.AdminLoginVO;
+import com.wsh.hpu.pojo.vo.admin.UmsAdminVO;
 
 public interface UmsAdminService {
     /**

@@ -1,7 +1,7 @@
 package com.wsh.hpu.admin.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.wsh.hpu.pojo.entity.PmsSkuStock;
+import com.wsh.hpu.pojo.entity.admin.PmsSkuStock;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper

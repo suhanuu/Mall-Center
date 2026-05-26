@@ -1,10 +1,10 @@
 package com.wsh.hpu.admin.service;
 
 import com.wsh.hpu.common.Api.PageResult;
-import com.wsh.hpu.pojo.dto.OmsOrderDTO;
-import com.wsh.hpu.pojo.dto.OmsOrderPageDTO;
-import com.wsh.hpu.pojo.dto.OmsOrderUpdateAdressDTO;
-import com.wsh.hpu.pojo.vo.OmsOrderVO;
+import com.wsh.hpu.pojo.dto.admin.OmsOrderDTO;
+import com.wsh.hpu.pojo.dto.admin.OmsOrderPageDTO;
+import com.wsh.hpu.pojo.dto.admin.OmsOrderUpdateAdressDTO;
+import com.wsh.hpu.pojo.vo.admin.OmsOrderVO;
 
 import java.util.List;
 

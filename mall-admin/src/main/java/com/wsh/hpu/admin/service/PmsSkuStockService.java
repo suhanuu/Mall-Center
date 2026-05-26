@@ -1,7 +1,7 @@
 package com.wsh.hpu.admin.service;
 
-import com.wsh.hpu.pojo.dto.PmsSkuStockDTO;
-import com.wsh.hpu.pojo.vo.PmsSkuStockVO;
+import com.wsh.hpu.pojo.dto.admin.PmsSkuStockDTO;
+import com.wsh.hpu.pojo.vo.admin.PmsSkuStockVO;
 
 import java.util.List;
 

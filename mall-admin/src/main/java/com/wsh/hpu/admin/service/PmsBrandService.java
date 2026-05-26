@@ -1,9 +1,9 @@
 package com.wsh.hpu.admin.service;
 
 import com.wsh.hpu.common.Api.PageResult;
-import com.wsh.hpu.pojo.dto.PmsBrandDTO;
-import com.wsh.hpu.pojo.dto.PmsBrandPageDTO;
-import com.wsh.hpu.pojo.vo.PmsBrandVO;
+import com.wsh.hpu.pojo.dto.admin.PmsBrandDTO;
+import com.wsh.hpu.pojo.dto.admin.PmsBrandPageDTO;
+import com.wsh.hpu.pojo.vo.admin.PmsBrandVO;
 
 import java.util.List;
 

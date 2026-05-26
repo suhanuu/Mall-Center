@@ -3,10 +3,9 @@ package com.wsh.hpu.admin.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.wsh.hpu.pojo.dto.AdminLoginDTO;
-import com.wsh.hpu.pojo.entity.UmsAdmin;
-import com.wsh.hpu.pojo.vo.AdminLoginVO;
-import com.wsh.hpu.pojo.vo.UmsAdminVO;
+import com.wsh.hpu.pojo.dto.admin.AdminLoginDTO;
+import com.wsh.hpu.pojo.entity.admin.UmsAdmin;
+import com.wsh.hpu.pojo.vo.admin.UmsAdminVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 

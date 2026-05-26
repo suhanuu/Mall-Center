@@ -16,7 +16,7 @@ public class RedisConfiguration {
     public StringRedisTemplate stringRedisTemplate(RedisConnectionFactory redisConnectionFactory) {
         StringRedisTemplate template = new StringRedisTemplate();
         template.setConnectionFactory(redisConnectionFactory);
-        log.info("初始化RedisTemplate");
+        log.info("初始化Admin_RedisTemplate");
         //设置key和value的序列化方式
         StringRedisSerializer serializer = new StringRedisSerializer();
         template.setKeySerializer(serializer);
