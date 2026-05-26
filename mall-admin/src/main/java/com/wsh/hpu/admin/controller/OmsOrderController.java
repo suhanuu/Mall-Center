@@ -3,16 +3,17 @@ package com.wsh.hpu.admin.controller;
 import com.wsh.hpu.admin.service.OmsOrderService;
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.Api.Result;
+import com.wsh.hpu.pojo.dto.OmsOrderDTO;
 import com.wsh.hpu.pojo.dto.OmsOrderPageDTO;
+import com.wsh.hpu.pojo.dto.OmsOrderUpdateAdressDTO;
 import com.wsh.hpu.pojo.vo.OmsOrderVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/order")
@@ -47,6 +48,79 @@ public class OmsOrderController {
         OmsOrderVO omsOrderVO = omsOrderService.getOrder(id);
         return Result.success(omsOrderVO);
     }
+
+
+    /**
+     * 批量发货
+     * @param omsOrderDTO
+     * @return
+     */
+    @PostMapping("/update/delivery")
+    @Operation(summary = "批量发货")
+    public Result updateDelivery(@RequestBody OmsOrderDTO omsOrderDTO) {
+        log.info("修改订单发货信息{}", omsOrderDTO);
+        omsOrderService.updateDelivery(omsOrderDTO);
+        return Result.success();
+    }
+
+    /**
+     * 批量关闭订单
+     * @param ids
+     * @return
+     */
+
+    @PostMapping("/update/close")
+    @Operation(summary = "批量关闭订单")
+    public Result updateClose(@RequestParam List<Long> ids){
+        log.info("批量关闭订单{}", ids);
+        omsOrderService.updateClose(ids);
+        return Result.success();
+    }
+
+    /**
+     * 批量删除订单
+     * @param ids
+     * @return
+     */
+    @DeleteMapping("/delete")
+    @Operation(summary = "批量删除订单")
+    public Result delete(@RequestParam List<Long> ids){
+        log.info("批量删除订单{}", ids);
+        omsOrderService.delete(ids);
+        return Result.success();
+    }
+
+    /**
+     * 修改订单收货人信息
+     * @param omsOrderUpdateAdressDTO
+     * @return
+     */
+    @PutMapping("/update/receiverInfo")
+    @Operation(summary = "修改订单收货人信息")
+    public Result updateReceiverInfo(@RequestBody OmsOrderUpdateAdressDTO omsOrderUpdateAdressDTO){
+        log.info("修改订单收货人信息{}", omsOrderUpdateAdressDTO);
+        omsOrderService.updateReceiverInfo(omsOrderUpdateAdressDTO);
+        return Result.success();
+    }
+
+    /**
+     * 修改订单备注
+     * @param orderId
+     * @param note
+     * @return
+     */
+    @PutMapping("/update/note")
+    @Operation(summary = "修改备注")
+    public Result updateNote(@RequestParam Long orderId, @RequestParam String note){
+        log.info("修改订单备注{}", orderId);
+        omsOrderService.updateNote(orderId, note);
+        return Result.success();
+    }
+
+
+
+
+
 
 
 }

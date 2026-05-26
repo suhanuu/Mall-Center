@@ -21,11 +21,11 @@ import java.time.LocalDateTime;
 @TableName("oms_order")
 public class OmsOrder {
 
-    private final static Integer Wait_Pay = 0; // 待付款
-    private final static Integer Wait_Delivery = 1; // 待发货
-    private final static Integer Already_Delivery = 2; // 已发货
-    private final static Integer Already_Finish = 3;// 已完成
-    private final static Integer Already_Close = 4; // 已关闭
+    public final static Integer Wait_Pay = 0; // 待付款
+    public final static Integer Wait_Delivery = 1; // 待发货
+    public final static Integer Already_Delivery = 2; // 已发货
+    public final static Integer Already_Finish = 3;// 已完成
+    public final static Integer Already_Close = 4; // 已关闭
 
 
     /**
@@ -103,4 +103,14 @@ public class OmsOrder {
      * 删除状态：0->未删除；1->已删除
      */
     private Integer deleteStatus;
+
+    /**
+     * 快递公司
+     */
+    private String deliveryCompany;
+
+    /**
+     * 快递单号
+     */
+    private String deliverySn;
 }
