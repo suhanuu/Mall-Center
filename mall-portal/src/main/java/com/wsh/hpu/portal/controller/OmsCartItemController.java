@@ -61,4 +61,29 @@ public class OmsCartItemController {
         return Result.success();
     }
 
+    /**
+     * 批量删除购物车
+     * @param ids
+     * @return
+     */
+    @DeleteMapping("/delete")
+    @Operation(summary = "批量删除购物车")
+    private Result delete(@RequestParam List<Long> ids) {
+        log.info("批量删除购物车");
+        omsCartItemService.delete(ids);
+        return Result.success();
+    }
+
+    /**
+     * 清空购物车
+     * @return
+     */
+    @DeleteMapping("/clear")
+    @Operation(summary = "清空购物车")
+    public Result clear() {
+        log.info("清空购物车");
+        omsCartItemService.deleteAll();
+        return Result.success();
+    }
+
 }

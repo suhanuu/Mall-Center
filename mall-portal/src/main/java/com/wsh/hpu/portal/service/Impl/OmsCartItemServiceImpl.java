@@ -84,4 +84,28 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
         omsCartItem.setQuantity(quantity);
         omsCartItemMapper.updateById(omsCartItem);
     }
+
+    /**
+     * 批量删除购物车
+     * @param ids
+     */
+    @Override
+    public void delete(List<Long> ids) {
+        // 批量删除购物车
+        omsCartItemMapper.deleteBatchIds(ids);
+    }
+
+    /**
+     * 清空购物车
+     */
+    @Override
+    public void deleteAll() {
+        Long userid = BaseContext.getCurrentId();
+        List<OmsCartItem> omsCartItems = omsCartItemMapper.selectList(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getMemberId, userid));
+        if(omsCartItems == null || omsCartItems.isEmpty())
+        {
+            throw new RuntimeException("购物车为空");
+        }
+        omsCartItemMapper.delete(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getMemberId, userid));
+    }
 }

@@ -24,4 +24,15 @@ public interface OmsCartItemService {
      * @param quantity
      */
     void updateQuantity(Long id, Integer quantity);
+
+    /**
+     * 批量删除购物车
+     * @param ids
+     */
+    void delete(List<Long> ids);
+
+    /**
+     * 清空购物车
+     */
+    void deleteAll();
 }
