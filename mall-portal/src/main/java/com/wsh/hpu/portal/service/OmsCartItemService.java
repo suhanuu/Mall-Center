@@ -17,4 +17,11 @@ public interface OmsCartItemService {
      * @return
      */
     List<OmsCartItem> list();
+
+    /**
+     * 修改购物车数量
+     * @param id
+     * @param quantity
+     */
+    void updateQuantity(Long id, Integer quantity);
 }

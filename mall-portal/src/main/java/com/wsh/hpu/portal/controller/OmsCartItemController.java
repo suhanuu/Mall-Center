@@ -46,4 +46,19 @@ public class OmsCartItemController {
         return Result.success(omsCartItemList);
     }
 
+    /**
+     * 更新购物车数量
+     * @param id 购物车项id
+     * @param quantity 新数量
+     * @return
+     */
+
+    @PutMapping("/update/quantity")
+    @Operation(summary = "更新购物车数量")
+    public Result updateQuantity(@RequestParam Long id, @RequestParam Integer quantity) {
+        log.info("更新购物车数量");
+        omsCartItemService.updateQuantity(id, quantity);
+        return Result.success();
+    }
+
 }

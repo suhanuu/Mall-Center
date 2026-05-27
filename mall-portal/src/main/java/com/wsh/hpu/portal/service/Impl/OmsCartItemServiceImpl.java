@@ -68,4 +68,20 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
         }
         return omsCartItems;
     }
+
+    /**
+     * 修改购物车数量
+     * @param id
+     * @param quantity
+     */
+    @Override
+    public void updateQuantity(Long id, Integer quantity) {
+        OmsCartItem omsCartItem = omsCartItemMapper.selectById(id);
+        if (omsCartItem == null)
+        {
+            throw new RuntimeException("商品不存在");
+        }
+        omsCartItem.setQuantity(quantity);
+        omsCartItemMapper.updateById(omsCartItem);
+    }
 }
