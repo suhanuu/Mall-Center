@@ -7,10 +7,13 @@ import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.pojo.dto.admin.PmsProductPageDTO;
 import com.wsh.hpu.pojo.entity.admin.PmsBrand;
 import com.wsh.hpu.pojo.entity.admin.PmsProduct;
+import com.wsh.hpu.pojo.entity.admin.PmsProductCategory;
 import com.wsh.hpu.pojo.entity.admin.PmsSkuStock;
+import com.wsh.hpu.pojo.vo.admin.PmsProductCategoryVO;
 import com.wsh.hpu.pojo.vo.user.PmsBrandVO;
 import com.wsh.hpu.pojo.vo.user.PmsProductVO;
 import com.wsh.hpu.portal.mapper.PmsPortalProductMapper;
+import com.wsh.hpu.portal.mapper.PmsProductCategoryMapper;
 import com.wsh.hpu.portal.mapper.PmsSkuStockMapper;
 import com.wsh.hpu.portal.mapper.PmsprotalBrandMApper;
 import com.wsh.hpu.portal.service.PmsPortalProductService;
@@ -33,6 +36,8 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
     private PmsprotalBrandMApper pmsprotalBrandMApper;
     @Autowired
     private PmsSkuStockMapper pmsSkuStockMapper;
+    @Autowired
+    private PmsProductCategoryMapper pmsProductCategoryMapper;
 
     /**
      *  前台商品搜索
@@ -95,5 +100,36 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
                 .eq(PmsSkuStock::getProductId, id));
         pmsProductVO.setSkuStockList(pmsSkuStockList);
         return pmsProductVO;
+    }
+
+    /**
+     * 查询所有商品分类
+     * @return
+     */
+    @Override
+    public List<PmsProductCategoryVO> listWithChildren() {
+        //1、查询所有一级分类
+        LambdaQueryWrapper<PmsProductCategory> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(PmsProductCategory::getParentId, 0);
+        List<PmsProductCategory> pmsProductCategoryList = pmsProductCategoryMapper.selectList(queryWrapper);
+        //2、查询所有二级分类
+        return pmsProductCategoryList.stream()
+                .map(parent -> {
+                    //创建vo对象，将上面查询到的父类属性赋值给vo对象
+                    PmsProductCategoryVO vo = new PmsProductCategoryVO();
+                    BeanUtils.copyProperties(parent, vo);
+                    //查询子类
+                    LambdaQueryWrapper<PmsProductCategory> childWrapper = new LambdaQueryWrapper<>();
+                    childWrapper.eq(PmsProductCategory::getParentId, parent.getId())
+                            .orderByAsc(PmsProductCategory::getSort)
+                            .orderByDesc(PmsProductCategory::getCreateTime);
+
+                    List<PmsProductCategory> children = pmsProductCategoryMapper.selectList(childWrapper);
+
+                    vo.setChildren(children);
+
+                    return vo;
+                })
+                .collect(Collectors.toList());
     }
 }
