@@ -5,5 +5,5 @@ import com.wsh.hpu.pojo.entity.admin.PmsBrand;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface PmsprotalBrandMApper extends BaseMapper<PmsBrand> {
+public interface PmsPortalBrandMapper extends BaseMapper<PmsBrand> {
 }

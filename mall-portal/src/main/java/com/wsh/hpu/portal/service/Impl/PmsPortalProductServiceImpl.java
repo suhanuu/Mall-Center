@@ -15,15 +15,13 @@ import com.wsh.hpu.pojo.vo.user.PmsProductVO;
 import com.wsh.hpu.portal.mapper.PmsPortalProductMapper;
 import com.wsh.hpu.portal.mapper.PmsProductCategoryMapper;
 import com.wsh.hpu.portal.mapper.PmsSkuStockMapper;
-import com.wsh.hpu.portal.mapper.PmsprotalBrandMApper;
+import com.wsh.hpu.portal.mapper.PmsPortalBrandMapper;
 import com.wsh.hpu.portal.service.PmsPortalProductService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -33,7 +31,7 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
     @Autowired
     private PmsPortalProductMapper pmsPortalProductMapper;
     @Autowired
-    private PmsprotalBrandMApper pmsprotalBrandMApper;
+    private PmsPortalBrandMapper pmsPortalBrandMapper;
     @Autowired
     private PmsSkuStockMapper pmsSkuStockMapper;
     @Autowired
@@ -91,7 +89,7 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
         PmsProductVO pmsProductVO = new PmsProductVO();
         BeanUtils.copyProperties(pmsProduct, pmsProductVO);
         //查询商品品牌
-        PmsBrand pmsBrand = pmsprotalBrandMApper.selectById(pmsProduct.getBrandId());
+        PmsBrand pmsBrand = pmsPortalBrandMapper.selectById(pmsProduct.getBrandId());
         PmsBrandVO pmsBrandVO = new PmsBrandVO();
         BeanUtils.copyProperties(pmsBrand, pmsBrandVO);
         pmsProductVO.setBrand(pmsBrandVO);
