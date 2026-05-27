@@ -2,6 +2,7 @@ package com.wsh.hpu.portal.service;
 
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.pojo.dto.user.PmsRecommendBrandPageDTO;
+import com.wsh.hpu.pojo.entity.admin.PmsBrand;
 
 public interface PmsPortalBrandService {
     /**
@@ -10,4 +11,11 @@ public interface PmsPortalBrandService {
      * @return
      */
     PageResult recommendList(PmsRecommendBrandPageDTO pmsRecommendBrandPageDTO);
+
+    /**
+     * 品牌详情
+     * @param brandId
+     * @return
+     */
+    PmsBrand detail(Long brandId);
 }

@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,5 +36,16 @@ public class PmsPortalBrandController {
         log.info("前台品牌推荐列表");
         PageResult result = pmsPortalBrandService.recommendList(pmsRecommendBrandPageDTO);
         return Result.success(result);
+    }
+
+    /**
+     * 获取品牌详情
+     */
+    @GetMapping("detail/{brandId}")
+    @Operation(summary = "获取品牌详情")
+    public Result<PmsBrand> detail(@PathVariable Long brandId) {
+        log.info("获取品牌详情{}", brandId);
+        PmsBrand pmsBrand = pmsPortalBrandService.detail(brandId);
+        return Result.success(pmsBrand);
     }
 }

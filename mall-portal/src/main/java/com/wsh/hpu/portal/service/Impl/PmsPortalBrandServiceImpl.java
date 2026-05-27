@@ -32,4 +32,19 @@ public class PmsPortalBrandServiceImpl implements PmsPortalBrandService {
                 .orderByAsc(PmsBrand::getSort));
         return new PageResult(pageResult.getRecords(), pageResult.getTotal());
     }
+
+    /**
+     * 获取品牌详情
+     * @param brandId
+     * @return
+     */
+    @Override
+    public PmsBrand detail(Long brandId) {
+        PmsBrand pmsBrand = pmsPortalBrandMapper.selectById(brandId);
+        if(pmsBrand == null)
+        {
+            throw new RuntimeException("品牌不存在");
+        }
+        return pmsBrand;
+    }
 }
