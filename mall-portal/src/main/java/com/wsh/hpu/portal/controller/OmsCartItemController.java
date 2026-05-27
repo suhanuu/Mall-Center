@@ -2,15 +2,15 @@ package com.wsh.hpu.portal.controller;
 
 import com.wsh.hpu.common.Api.Result;
 import com.wsh.hpu.pojo.dto.user.OmsCartItemDTO;
+import com.wsh.hpu.pojo.entity.user.OmsCartItem;
 import com.wsh.hpu.portal.service.OmsCartItemService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/cart")
@@ -33,4 +33,17 @@ public class OmsCartItemController {
         omsCartItemService.addCart(omsCartItemDTO);
         return Result.success();
     }
+
+    /**
+     * 获取购物车列表
+     * @return
+     */
+    @GetMapping("/list")
+    @Operation(summary = "购物车列表")
+    public Result<List<OmsCartItem>> cartList() {
+        log.info("购物车列表");
+        List<OmsCartItem> omsCartItemList = omsCartItemService.list();
+        return Result.success(omsCartItemList);
+    }
+
 }

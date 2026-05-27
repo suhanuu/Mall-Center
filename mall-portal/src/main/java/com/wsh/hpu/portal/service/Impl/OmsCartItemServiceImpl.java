@@ -1,5 +1,6 @@
 package com.wsh.hpu.portal.service.Impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.wsh.hpu.common.context.BaseContext;
 import com.wsh.hpu.pojo.dto.user.OmsCartItemDTO;
 import com.wsh.hpu.pojo.entity.admin.PmsProduct;
@@ -10,6 +11,8 @@ import com.wsh.hpu.portal.service.OmsCartItemService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class OmsCartItemServiceImpl implements OmsCartItemService {
@@ -31,14 +34,38 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
         if(pmsProduct == null) {
             throw new RuntimeException("商品不存在");
         }
-        OmsCartItem omsCartItem = new OmsCartItem();
-        omsCartItem.setProductId(pmsProduct.getId());
-        omsCartItem.setMemberId(BaseContext.getCurrentId());
-        omsCartItem.setProductName(pmsProduct.getName());
-        omsCartItem.setProductPic(pmsProduct.getPic());
-        omsCartItem.setPrice(pmsProduct.getPrice());
-        omsCartItem.setQuantity(quantity);
+        //查询购物车商品
+        OmsCartItem existOmsCartItem = omsCartItemMapper.selectOne(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getProductId, omsCartItemDTO.getProductId()));
+        //存在，则是数量加一
+        if(existOmsCartItem != null){
+            existOmsCartItem.setQuantity(existOmsCartItem.getQuantity() + quantity);
+            omsCartItemMapper.updateById(existOmsCartItem);
+        }else {
+            //不存在，则添加
+            OmsCartItem omsCartItem = new OmsCartItem();
+            omsCartItem.setProductId(pmsProduct.getId());
+            omsCartItem.setMemberId(BaseContext.getCurrentId());
+            omsCartItem.setProductName(pmsProduct.getName());
+            omsCartItem.setProductPic(pmsProduct.getPic());
+            omsCartItem.setPrice(pmsProduct.getPrice());
+            omsCartItem.setQuantity(quantity);
+            omsCartItemMapper.insert(omsCartItem);
+        }
+    }
 
-        omsCartItemMapper.insert(omsCartItem);
+    /**
+     * 获取购物车列表
+     * @return
+     */
+
+    @Override
+    public List<OmsCartItem> list() {
+        Long userid = BaseContext.getCurrentId();
+        List<OmsCartItem> omsCartItems = omsCartItemMapper.selectList(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getMemberId, userid));
+        if(omsCartItems == null && omsCartItems.isEmpty())
+        {
+            throw new RuntimeException("购物车空空如也，去选写你喜欢的东西吧");
+        }
+        return omsCartItems;
     }
 }

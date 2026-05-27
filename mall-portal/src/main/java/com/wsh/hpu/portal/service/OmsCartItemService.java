@@ -1,6 +1,9 @@
 package com.wsh.hpu.portal.service;
 
 import com.wsh.hpu.pojo.dto.user.OmsCartItemDTO;
+import com.wsh.hpu.pojo.entity.user.OmsCartItem;
+
+import java.util.List;
 
 public interface OmsCartItemService {
     /**
@@ -8,4 +11,10 @@ public interface OmsCartItemService {
      * @param omsCartItemDTO
      */
     void addCart(OmsCartItemDTO omsCartItemDTO);
+
+    /**
+     * 获取购物车列表
+     * @return
+     */
+    List<OmsCartItem> list();
 }
