@@ -3,8 +3,10 @@ package com.wsh.hpu.portal.controller;
 import com.wsh.hpu.common.Api.Result;
 import com.wsh.hpu.pojo.dto.user.UmsMemberDTO;
 import com.wsh.hpu.pojo.dto.user.UserLoginDTO;
+import com.wsh.hpu.pojo.dto.user.UserUpdatePasswordDTO;
 import com.wsh.hpu.pojo.vo.user.UmsMemberVO;
 import com.wsh.hpu.pojo.vo.user.UserLoginVO;
+import com.wsh.hpu.portal.mapper.UmsMemberMapper;
 import com.wsh.hpu.portal.service.UmsMemberService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,9 +43,9 @@ public class UmsMemberController {
 
     }
     //todo 模拟获取验证码
-    @GetMapping("/sendAuthCode")
+    @GetMapping("/getAuthCode")
     @Operation(summary = "发送短信验证码")
-    public Result<String> sendAuthCode(@RequestParam String phone) {
+    public Result<String> sendAuthCode(@RequestParam("telephone") String phone) {
         log.info("发送短信验证码，手机号：{}", phone);
 
         String code = String.format("%06d", new Random().nextInt(1000000));
@@ -64,6 +66,44 @@ public class UmsMemberController {
     public Result<UserLoginVO> login(@RequestBody UserLoginDTO userLoginDTO) {
         log.info("会员登录{}", userLoginDTO);
         return Result.success(umsMemberService.login(userLoginDTO));
+    }
+
+    /**
+     * 会员信息
+     * @return
+     */
+    @GetMapping("/info")
+    @Operation(summary = "会员信息")
+    public Result<UmsMemberVO> info() {
+        log.info("会员信息");
+        return Result.success(umsMemberService.info());
+    }
+
+    /**
+     * 修改密码
+     * @param userUpdatePasswordDTO
+     * @return
+     */
+
+    @PutMapping("/updatePassword")
+    @Operation(summary = "修改密码")
+    public Result updatePassword(@RequestBody UserUpdatePasswordDTO userUpdatePasswordDTO){
+        log.info("修改密码{}", userUpdatePasswordDTO);
+        umsMemberService.updatePassword(userUpdatePasswordDTO);
+        return Result.success();
+
+    }
+
+    /**
+     * 刷新token
+     * @return
+     */
+    @GetMapping("/refreshToken")
+    @Operation(summary = "刷新token")
+    public Result<UserLoginVO> refreshToken(){
+        log.info("刷新token");
+        UserLoginVO userLoginVO = umsMemberService.refreshToken();
+        return Result.success(userLoginVO);
     }
 
 

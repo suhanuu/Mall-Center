@@ -2,16 +2,19 @@ package com.wsh.hpu.portal.service.Impl;
 
 import cn.hutool.jwt.Claims;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.wsh.hpu.common.context.BaseContext;
 import com.wsh.hpu.common.properties.JwtProperties;
 import com.wsh.hpu.common.utils.JwtUtil;
 import com.wsh.hpu.common.utils.PasswordEncoderUtil;
 import com.wsh.hpu.pojo.dto.user.UmsMemberDTO;
 import com.wsh.hpu.pojo.dto.user.UserLoginDTO;
+import com.wsh.hpu.pojo.dto.user.UserUpdatePasswordDTO;
 import com.wsh.hpu.pojo.entity.user.UmsMember;
 import com.wsh.hpu.pojo.vo.user.UmsMemberVO;
 import com.wsh.hpu.pojo.vo.user.UserLoginVO;
 import com.wsh.hpu.portal.mapper.UmsMemberMapper;
 import com.wsh.hpu.portal.service.UmsMemberService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Service
+@Slf4j
 public class UmsMemberServiceImpl implements UmsMemberService {
 
     @Autowired
@@ -33,12 +37,12 @@ public class UmsMemberServiceImpl implements UmsMemberService {
     private JwtProperties jwtProperties;
 
     private static final String AUTH_CODE = "auth:code"; // 验证码key
-    private static final long Auth_code_TTL = 5 * 60;// 验证码有效期
     private static final String TOKEN_PREFIX = "Authorization:token:";// token key
     private static final String TOKEN_HEAD = "Bearer ";
 
     /**
      * 会员注册
+     *
      * @param umsMemberDTO
      * @return
      */
@@ -85,7 +89,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
         member.setPhone(phone);// 手机号
         member.setNickname(username);// 默认使用用户名
         member.setStatus(1); //0:禁用，1:启用
-        umsMemberMapper.insert( member);
+        umsMemberMapper.insert(member);
         return new UmsMemberVO().builder()
                 .id(member.getId())
                 .username(member.getUsername())
@@ -101,6 +105,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
 
     /**
      * 会员登录
+     *
      * @param userLoginDTO
      * @return
      */
@@ -117,7 +122,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
             throw new RuntimeException("用户不存在");
         }
         //3、判断密码是否相等
-        if(!PasswordEncoderUtil.matches(password, member.getPassword())) {
+        if (!PasswordEncoderUtil.matches(password, member.getPassword())) {
             throw new RuntimeException("密码错误");
         }
         //4、相等、生成token
@@ -127,7 +132,87 @@ public class UmsMemberServiceImpl implements UmsMemberService {
         String token = JwtUtil.createJWT(jwtProperties.getAdminSecretKey(), jwtProperties.getAdminTtl(), claims);
         stringRedisTemplate.opsForValue().set(TOKEN_PREFIX + member.getId(), token, jwtProperties.getAdminTtl(), TimeUnit.MILLISECONDS);
         return new UserLoginVO().builder()
-                .token( token)
+                .token(token)
+                .tokenHead(TOKEN_HEAD)
+                .build();
+    }
+
+    /**
+     * 获取会员信息
+     *
+     * @return
+     */
+    @Override
+    public UmsMemberVO info() {
+        Long memberId = BaseContext.getCurrentId();
+        //log.info("memberId:{}", memberId);
+        UmsMember member = umsMemberMapper.selectById(memberId);
+        return new UmsMemberVO().builder()
+                .id(member.getId())
+                .username(member.getUsername())
+                .nickname(member.getNickname())
+                .phone(member.getPhone())
+                .status(member.getStatus())
+                .createTime(member.getCreateTime())
+                .icon(member.getIcon())
+                .gender(member.getGender())
+                .build();
+    }
+
+    /**
+     * 修改密码
+     *
+     * @param userUpdatePasswordDTO
+     */
+    @Override
+    public void updatePassword(UserUpdatePasswordDTO userUpdatePasswordDTO) {
+        Long memberId = BaseContext.getCurrentId();
+        UmsMember member = umsMemberMapper.selectById(memberId);
+        if (PasswordEncoderUtil.matches(userUpdatePasswordDTO.getPassword(), member.getPassword())) {
+            throw new RuntimeException("新密码不能与旧密码相同");
+        }
+        //判断验证码
+        String redisKey = AUTH_CODE + userUpdatePasswordDTO.getTelephone();
+        String redisCode = stringRedisTemplate.opsForValue().get(redisKey);
+        if (redisCode == null) {
+            throw new RuntimeException("验证码已过期");
+        }
+        if (!redisCode.equals(userUpdatePasswordDTO.getAuthCode())) {
+            throw new RuntimeException("验证码错误");
+        }
+        stringRedisTemplate.delete(redisKey);
+        //修改密码
+        member.setPassword(PasswordEncoderUtil.encode(userUpdatePasswordDTO.getPassword()));
+        umsMemberMapper.updateById(member);
+
+    }
+
+    /**
+     * 刷新token
+     *
+     * @return
+     */
+    @Override
+    public UserLoginVO refreshToken() {
+        long memberId = BaseContext.getCurrentId();
+        UmsMember member = umsMemberMapper.selectById(memberId);
+        if (member == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        if (member.getStatus() == 0) {
+            throw new RuntimeException("账号已被禁用");
+        }
+        // 生成新的 token
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("username", member.getUsername());
+        claims.put("id", member.getId());
+        String token = JwtUtil.createJWT(jwtProperties.getAdminSecretKey(), jwtProperties.getAdminTtl(), claims);
+
+        // 更新 Redis 中的 token
+        stringRedisTemplate.opsForValue().set(TOKEN_PREFIX + member.getId(), token, jwtProperties.getAdminTtl(), TimeUnit.MILLISECONDS);
+
+        return new UserLoginVO().builder()
+                .token(token)
                 .tokenHead(TOKEN_HEAD)
                 .build();
     }
