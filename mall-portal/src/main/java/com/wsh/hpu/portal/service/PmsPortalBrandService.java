@@ -18,4 +18,11 @@ public interface PmsPortalBrandService {
      * @return
      */
     PmsBrand detail(Long brandId);
+
+    /**
+     * 品牌商品列表
+     * @param pmsRecommendBrandPageDTO
+     * @return
+     */
+    PageResult productList(PmsRecommendBrandPageDTO pmsRecommendBrandPageDTO);
 }

@@ -48,4 +48,17 @@ public class PmsPortalBrandController {
         PmsBrand pmsBrand = pmsPortalBrandService.detail(brandId);
         return Result.success(pmsBrand);
     }
+
+    /**
+     * 品牌商品列表
+     * @param pmsRecommendBrandPageDTO
+     * @return
+     */
+    @GetMapping("/productList")
+    @Operation(summary = "品牌商品列表")
+    public Result<PageResult> productList(PmsRecommendBrandPageDTO pmsRecommendBrandPageDTO) {
+        log.info("前台品牌商品列表");
+        PageResult result = pmsPortalBrandService.productList(pmsRecommendBrandPageDTO);
+        return Result.success(result);
+    }
 }
