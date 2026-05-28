@@ -40,6 +40,11 @@ public class OmsCartItem implements Serializable {
     private Long productId;
 
     /**
+     * 商品SKU id
+     */
+    private Long productSkuId;
+
+    /**
      * 商品名称
      */
     private String productName;

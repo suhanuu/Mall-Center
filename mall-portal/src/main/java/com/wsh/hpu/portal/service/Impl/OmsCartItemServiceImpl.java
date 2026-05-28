@@ -34,8 +34,10 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
         if(pmsProduct == null) {
             throw new RuntimeException("商品不存在");
         }
-        //查询购物车商品
-        OmsCartItem existOmsCartItem = omsCartItemMapper.selectOne(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getProductId, omsCartItemDTO.getProductId()));
+        //查询购物车商品（按productId和productSkuId匹配）
+        OmsCartItem existOmsCartItem = omsCartItemMapper.selectOne(new LambdaQueryWrapper<OmsCartItem>()
+                .eq(OmsCartItem::getProductId, omsCartItemDTO.getProductId())
+                .eq(OmsCartItem::getProductSkuId, omsCartItemDTO.getProductSkuId()));
         //存在，则是数量加一
         if(existOmsCartItem != null){
             existOmsCartItem.setQuantity(existOmsCartItem.getQuantity() + quantity);
@@ -44,6 +46,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
             //不存在，则添加
             OmsCartItem omsCartItem = new OmsCartItem();
             omsCartItem.setProductId(pmsProduct.getId());
+            omsCartItem.setProductSkuId(omsCartItemDTO.getProductSkuId());
             omsCartItem.setMemberId(BaseContext.getCurrentId());
             omsCartItem.setProductName(pmsProduct.getName());
             omsCartItem.setProductPic(pmsProduct.getPic());

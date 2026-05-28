@@ -1,8 +1,7 @@
 package com.wsh.hpu.pojo.entity.admin;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -47,6 +46,7 @@ public class OmsOrder {
     /**
      * 提交时间
      */
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
     /**
@@ -62,6 +62,7 @@ public class OmsOrder {
     /**
      * 订单状态：0待付款 1待发货 2已发货 3已完成 4已关闭
      */
+
     private Integer status;
 
     /**
@@ -85,28 +86,39 @@ public class OmsOrder {
     private String note;
 
     /**
+     * 支付方式：1->支付宝；2->微信
+     */
+
+    private Integer payType;
+
+    /**
      * 支付时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime paymentTime;
 
     /**
      * 发货时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime deliveryTime;
 
     /**
      * 修改时间
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime modifyTime;
 
     /**
      * 删除状态：0->未删除；1->已删除
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Integer deleteStatus;
 
     /**
      * 快递公司
      */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private String deliveryCompany;
 
     /**

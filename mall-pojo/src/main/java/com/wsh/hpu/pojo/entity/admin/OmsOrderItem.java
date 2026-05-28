@@ -42,6 +42,11 @@ public class OmsOrderItem {
     private Long productId;
 
     /**
+     * 商品 SKU ID
+     */
+    private Long productSkuId;
+
+    /**
      * 商品名称
      */
     private String productName;
