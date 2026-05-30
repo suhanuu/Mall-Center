@@ -3,6 +3,8 @@ package com.wsh.hpu.portal.service.Impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.wsh.hpu.common.context.BaseContext;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.user.UmsMemberReceiveAddressDTO;
 import com.wsh.hpu.pojo.entity.user.UmsMemberReceiveAddress;
 import com.wsh.hpu.portal.mapper.UmsMemberReceiveAddressMapper;
@@ -71,11 +73,11 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
         
         UmsMemberReceiveAddress address = addressMapper.selectById(id);
         if(address == null){
-            throw new RuntimeException("地址不存在");
+            throw new BaseException(MessageConstant.ADDRESS_NOT_FOUND);
         }
         
         if(!address.getMemberId().equals(memberId)){
-            throw new RuntimeException("无权查看此地址");
+            throw new BaseException(MessageConstant.ADDRESS_NO_VIEW_PERMISSION);
         }
         
         return address;
@@ -92,11 +94,11 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
         
         UmsMemberReceiveAddress address = addressMapper.selectById(id);
         if(address == null){
-            throw new RuntimeException("地址不存在");
+            throw new BaseException(MessageConstant.ADDRESS_NOT_FOUND);
         }
         
         if(!address.getMemberId().equals(memberId)){
-            throw new RuntimeException("无权修改此地址");
+            throw new BaseException(MessageConstant.ADDRESS_NO_EDIT_PERMISSION);
         }
         
         UmsMemberReceiveAddress updateAddress = new UmsMemberReceiveAddress();
@@ -116,11 +118,11 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
         
         UmsMemberReceiveAddress address = addressMapper.selectById(id);
         if(address == null){
-            throw new RuntimeException("地址不存在");
+            throw new BaseException(MessageConstant.ADDRESS_NOT_FOUND);
         }
         
         if(!address.getMemberId().equals(memberId)){
-            throw new RuntimeException("无权删除此地址");
+            throw new BaseException(MessageConstant.ADDRESS_NO_DELETE_PERMISSION);
         }
         
         addressMapper.deleteById(id);
@@ -137,11 +139,11 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
         
         UmsMemberReceiveAddress address = addressMapper.selectById(id);
         if(address == null){
-            throw new RuntimeException("地址不存在");
+            throw new BaseException(MessageConstant.ADDRESS_NOT_FOUND);
         }
         
         if(!address.getMemberId().equals(memberId)){
-            throw new RuntimeException("无权操作此地址");
+            throw new BaseException(MessageConstant.ADDRESS_NO_PERMISSION);
         }
         
         LambdaUpdateWrapper<UmsMemberReceiveAddress> updateWrapper = new LambdaUpdateWrapper<>();

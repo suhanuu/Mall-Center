@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wsh.hpu.common.Api.PageResult;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.admin.PmsProductPageDTO;
 import com.wsh.hpu.pojo.entity.admin.PmsBrand;
 import com.wsh.hpu.pojo.entity.admin.PmsProduct;
@@ -84,7 +86,7 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
         //查询商品信息
         PmsProduct pmsProduct = pmsPortalProductMapper.selectById(id);
         if(pmsProduct == null) {
-            throw new RuntimeException("商品不存在");
+            throw new BaseException(MessageConstant.PRODUCT_NOT_FOUND);
         }
         PmsProductVO pmsProductVO = new PmsProductVO();
         BeanUtils.copyProperties(pmsProduct, pmsProductVO);

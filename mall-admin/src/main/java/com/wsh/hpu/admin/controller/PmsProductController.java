@@ -9,6 +9,7 @@ import com.wsh.hpu.pojo.dto.admin.PmsProductPageDTO;
 import com.wsh.hpu.pojo.vo.admin.PmsProductVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -31,7 +32,7 @@ public class PmsProductController {
      */
     @PostMapping("/create")
     @Operation(summary = "创建商品")
-    public Result create(@RequestBody PmsProductDTO pmsProductDTO) {
+    public Result create(@Valid @RequestBody PmsProductDTO pmsProductDTO) {
         log.info("创建商品{}", pmsProductDTO);
         pmsProductService.createProduct(pmsProductDTO);
         return Result.success();
@@ -70,7 +71,7 @@ public class PmsProductController {
      */
     @PutMapping("/update/{id}")
     @Operation(summary = "更新商品信息")
-    public Result update(@PathVariable Long id, @RequestBody PmsProductDTO pmsProductDTO) {
+    public Result update(@PathVariable Long id, @Valid @RequestBody PmsProductDTO pmsProductDTO) {
         log.info("更新商品信息{}", pmsProductDTO);
         pmsProductService.updateProduct(id, pmsProductDTO);
         return Result.success();

@@ -7,6 +7,8 @@ import com.wsh.hpu.admin.mapper.OmsOrderItemMapper;
 import com.wsh.hpu.admin.mapper.OmsOrderMapper;
 import com.wsh.hpu.admin.service.OmsOrderService;
 import com.wsh.hpu.common.Api.PageResult;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.admin.OmsOrderDTO;
 import com.wsh.hpu.pojo.dto.admin.OmsOrderPageDTO;
 import com.wsh.hpu.pojo.dto.admin.OmsOrderUpdateAdressDTO;
@@ -69,7 +71,7 @@ public class OmsOrderServiceImpl implements OmsOrderService {
         //1、判断订单是否存在
         if(omsOrder == null)
         {
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         //2、获取订单
         OmsOrderVO omsOrderVO = new OmsOrderVO();
@@ -98,11 +100,11 @@ public class OmsOrderServiceImpl implements OmsOrderService {
         omsOrder = omsOrderMapper.selectOne(queryWrapper);
         if(omsOrder == null)
         {
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         //2、判断订单状态
         if(!Objects.equals(omsOrder.getStatus(), OmsOrder.Wait_Delivery)){
-            throw new RuntimeException("订单状态错误，不是待发货状态");
+            throw new BaseException(MessageConstant.ORDER_STATUS_NOT_DELIVER);
         }
         //3、修改订单状态改为已发货
         omsOrder.setStatus(OmsOrder.Already_Delivery);
@@ -129,11 +131,11 @@ public class OmsOrderServiceImpl implements OmsOrderService {
             //1、判断订单是否存在
             if(omsOrder == null)
             {
-                throw new RuntimeException("订单不存在");
+                throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
             }
             //2、判断订单状态
             if(!Objects.equals(omsOrder.getStatus(), OmsOrder.Already_Finish)){
-                throw new RuntimeException("订单状态错误，不是已完成状态");
+                throw new BaseException(MessageConstant.ORDER_STATUS_NOT_COMPLETE);
             }
             //3、修改订单状态改为已关闭
             omsOrder.setStatus(OmsOrder.Already_Close);
@@ -158,11 +160,11 @@ public class OmsOrderServiceImpl implements OmsOrderService {
             //1、判断订单是否存在
             if(omsOrder == null)
             {
-                throw new RuntimeException("订单不存在");
+                throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
             }
             //2、判断订单状态要在已发货之前
             if(!Objects.equals(omsOrder.getStatus(), OmsOrder.Already_Close)) {
-                throw new RuntimeException("订单状态错误，不是已关闭状态");
+                throw new BaseException(MessageConstant.ORDER_STATUS_NOT_CLOSED);
             }
             deleteIds.add(id);
         }
@@ -181,16 +183,16 @@ public class OmsOrderServiceImpl implements OmsOrderService {
         omsOrder = omsOrderMapper.selectById(omsOrderUpdateAdressDTO.getOrderId());
         if(omsOrder == null)
         {
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         //2、判断订单是否删除，0-否，1-是
         if(omsOrder.getDeleteStatus() == 1)
         {
-            throw new RuntimeException("订单已删除");
+            throw new BaseException(MessageConstant.ORDER_DELETED);
         }
         //3、判断订单状态要在已发货之前
         if(omsOrder.getStatus() > OmsOrder.Wait_Delivery){
-            throw new RuntimeException("订单状态错误，不是待发货或未付款状态");
+            throw new BaseException(MessageConstant.ORDER_STATUS_NOT_SHIP_OR_PAY);
         }
         omsOrder.setReceiverName(omsOrderUpdateAdressDTO.getReceiverName());//收货人姓名
         omsOrder.setReceiverPhone(omsOrderUpdateAdressDTO.getReceiverPhone());//收货人电话
@@ -213,16 +215,16 @@ public class OmsOrderServiceImpl implements OmsOrderService {
         omsOrder = omsOrderMapper.selectById(orderId);
         if(omsOrder == null)
         {
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         //2、判断订单是否删除，0-否，1-是
         if(omsOrder.getDeleteStatus() == 1)
         {
-            throw new RuntimeException("订单已删除");
+            throw new BaseException(MessageConstant.ORDER_DELETED);
         }
         //3、判断订单状态要在已发货之前
         if(omsOrder.getStatus() > OmsOrder.Wait_Delivery){
-            throw new RuntimeException("订单已发货，不能修改备注");
+            throw new BaseException(MessageConstant.ORDER_SHIPPED_NO_NOTE);
         }
         omsOrder.setNote(note);
         omsOrderMapper.updateById(omsOrder);

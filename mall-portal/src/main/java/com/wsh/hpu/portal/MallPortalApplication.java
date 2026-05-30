@@ -5,8 +5,10 @@ import com.wsh.hpu.common.properties.OssProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.ComponentScan;
 
 @SpringBootApplication
+@ComponentScan(basePackages = "com.wsh.hpu")
 @EnableConfigurationProperties({JwtProperties.class, OssProperties.class})
 public class MallPortalApplication {
 

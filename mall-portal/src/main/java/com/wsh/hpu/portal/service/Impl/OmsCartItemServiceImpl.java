@@ -2,6 +2,8 @@ package com.wsh.hpu.portal.service.Impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.wsh.hpu.common.context.BaseContext;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.user.OmsCartItemDTO;
 import com.wsh.hpu.pojo.entity.admin.PmsProduct;
 import com.wsh.hpu.pojo.entity.user.OmsCartItem;
@@ -32,7 +34,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
 
         PmsProduct pmsProduct = pmsPortalProductMapper.selectById(omsCartItemDTO.getProductId());
         if(pmsProduct == null) {
-            throw new RuntimeException("商品不存在");
+            throw new BaseException(MessageConstant.CART_ITEM_NOT_FOUND);
         }
         //查询购物车商品（按productId和productSkuId匹配）
         OmsCartItem existOmsCartItem = omsCartItemMapper.selectOne(new LambdaQueryWrapper<OmsCartItem>()
@@ -67,7 +69,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
         List<OmsCartItem> omsCartItems = omsCartItemMapper.selectList(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getMemberId, userid));
         if(omsCartItems == null && omsCartItems.isEmpty())
         {
-            throw new RuntimeException("购物车空空如也，去选写你喜欢的东西吧");
+            throw new BaseException(MessageConstant.CART_IS_EMPTY_FRIENDLY);
         }
         return omsCartItems;
     }
@@ -82,7 +84,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
         OmsCartItem omsCartItem = omsCartItemMapper.selectById(id);
         if (omsCartItem == null)
         {
-            throw new RuntimeException("商品不存在");
+            throw new BaseException(MessageConstant.CART_ITEM_NOT_FOUND);
         }
         omsCartItem.setQuantity(quantity);
         omsCartItemMapper.updateById(omsCartItem);
@@ -107,7 +109,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
         List<OmsCartItem> omsCartItems = omsCartItemMapper.selectList(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getMemberId, userid));
         if(omsCartItems == null || omsCartItems.isEmpty())
         {
-            throw new RuntimeException("购物车为空");
+            throw new BaseException(MessageConstant.CART_IS_EMPTY);
         }
         omsCartItemMapper.delete(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getMemberId, userid));
     }

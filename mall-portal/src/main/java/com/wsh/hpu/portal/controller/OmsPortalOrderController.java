@@ -10,6 +10,7 @@ import com.wsh.hpu.pojo.vo.user.UserOrderDetailVO;
 import com.wsh.hpu.portal.service.OmsPortalOrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,7 +46,7 @@ public class OmsPortalOrderController {
      */
     @PostMapping("generateOrder")
     @Operation(summary = "生成订单")
-    public Result<GenerOrderVO> generateOrder(@RequestBody GenerateOrderDTO generateOrderDTO) {
+    public Result<GenerOrderVO> generateOrder(@Valid @RequestBody GenerateOrderDTO generateOrderDTO) {
         log.info("生成订单");
         GenerOrderVO generOrderVO = omsPortalOrderService.generateOrder(generateOrderDTO);
         return Result.success(generOrderVO);

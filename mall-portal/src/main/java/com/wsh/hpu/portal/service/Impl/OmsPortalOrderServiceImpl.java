@@ -5,11 +5,13 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.context.BaseContext;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.user.GenerateOrderDTO;
 import com.wsh.hpu.pojo.dto.user.OrderPageDTO;
 import com.wsh.hpu.pojo.entity.admin.OmsOrder;
 import com.wsh.hpu.pojo.entity.admin.OmsOrderItem;
-import com.wsh.hpu.pojo.entity.admin.PmsSkuStock;
+import cn.hutool.core.util.IdUtil;
 import com.wsh.hpu.pojo.entity.user.OmsCartItem;
 import com.wsh.hpu.pojo.entity.user.Order;
 import com.wsh.hpu.pojo.entity.user.UmsMemberReceiveAddress;
@@ -25,7 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,7 +58,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         List<OmsCartItem> cartItemList = omsCartItemMapper.selectBatchIds(cartIds);
         if(cartItemList == null || cartItemList.isEmpty())
         {
-            throw new RuntimeException("购物车没有商品");
+            throw new BaseException(MessageConstant.SHOPPING_CART_IS_NULL);
         }
         Integer totalAmount = 0;
         Integer payAmount = 0;
@@ -98,7 +102,9 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         Long memberId = BaseContext.getCurrentId();
         OmsOrder omsOrder = new OmsOrder();
         omsOrder.setMemberId(memberId);
-        String orderSn = String.valueOf(System.currentTimeMillis());
+        //订单号 雪花算法
+        String orderSn = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+                + IdUtil.getSnowflake(1, 1).nextIdStr();
         omsOrder.setOrderSn(orderSn);//订单号
         omsOrder.setPayAmount(BigDecimal.valueOf(userOrderDetailVO.getPayAmount()));
         omsOrder.setTotalAmount(BigDecimal.valueOf(userOrderDetailVO.getTotalAmount()));
@@ -140,11 +146,11 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         //2、todo 根据支付方式调用接口
         //3、更改订单状态
         if(omsOrder == null){
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         // 检查订单状态，防止重复支付
         if(!omsOrder.getStatus().equals(OmsOrder.Wait_Pay)){
-            throw new RuntimeException("订单状态错误，不是待支付状态");
+            throw new BaseException(MessageConstant.ORDER_STATUS_NOT_PAY);
         }
         omsOrder.setStatus(OmsOrder.Wait_Delivery);//待发货
         omsOrder.setPaymentTime(LocalDateTime.now());//支付时间
@@ -185,7 +191,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     public GetUserOrderDetainVO detail(Long orderId) {
         OmsOrder omsOrder = omsPortalOrderMapper.selectById(orderId);
         if(omsOrder == null){
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         LambdaQueryWrapper<OmsOrderItem> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(OmsOrderItem::getOrderId, orderId);
@@ -206,11 +212,11 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     public void cancelUserOrder(Long orderId) {
         OmsOrder omsOrder = omsPortalOrderMapper.selectById(orderId);
         if(omsOrder == null){
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         Long memberId = BaseContext.getCurrentId();
         if(!omsOrder.getMemberId().equals(memberId)){
-            throw new RuntimeException("无权操作此订单");
+            throw new BaseException(MessageConstant.ORDER_NO_PERMISSION);
         }
 
         Integer status = omsOrder.getStatus();
@@ -231,7 +237,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
             // TODO: 调用退款接口，根据支付方式原路退回
         }
         else{
-            throw new RuntimeException("订单状态不允许取消");
+            throw new BaseException(MessageConstant.ORDER_STATUS_NOT_CANCEL);
         }
     }
 
@@ -243,14 +249,14 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     public void confirmReceiveOrder(Long orderId) {
         OmsOrder omsOrder = omsPortalOrderMapper.selectById(orderId);
         if(omsOrder == null){
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         Long memberId = BaseContext.getCurrentId();
         if(!omsOrder.getMemberId().equals(memberId)){
-            throw new RuntimeException("无权操作此订单");
+            throw new BaseException(MessageConstant.ORDER_NO_PERMISSION);
         }
         if(!omsOrder.getStatus().equals(OmsOrder.Already_Delivery)){
-            throw new RuntimeException("订单状态错误，不是已送达状态");
+            throw new BaseException(MessageConstant.ORDER_STATUS_NOT_RECEIVED);
         }
         omsOrder.setStatus(OmsOrder.Already_Finish);
         omsOrder.setModifyTime(LocalDateTime.now());
@@ -266,11 +272,11 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     public void deleteOrder(Long orderId) {
         OmsOrder omsOrder = omsPortalOrderMapper.selectById(orderId);
         if(omsOrder == null){
-            throw new RuntimeException("订单不存在");
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
         Long memberId = BaseContext.getCurrentId();
         if(!omsOrder.getMemberId().equals(memberId)){
-            throw new RuntimeException("无权操作此订单");
+            throw new BaseException(MessageConstant.ORDER_NO_PERMISSION);
         }
         omsOrder.setDeleteStatus(1);
         omsPortalOrderMapper.updateById(omsOrder);
@@ -287,7 +293,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         List<OmsCartItem> cartItemList = omsCartItemMapper.selectBatchIds(cartIds);
 
         if(cartItemList == null || cartItemList.isEmpty()){
-            throw new RuntimeException("购物车没有商品");
+            throw new BaseException(MessageConstant.SHOPPING_CART_IS_NULL);
         }
 
         List<OmsOrderItem> orderItemList = new ArrayList<>();
@@ -313,57 +319,41 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
      * 扣减订单商品库存
      * @param orderId 订单ID
      */
+    /**
+     * 扣减订单商品库存（原子 SQL，防止超卖）
+     */
     private void reduceStock(Long orderId) {
-        // 查询订单明细
         LambdaQueryWrapper<OmsOrderItem> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(OmsOrderItem::getOrderId, orderId);
         List<OmsOrderItem> orderItemList = omsOrderItemMapper.selectList(queryWrapper);
 
-        if(orderItemList == null || orderItemList.isEmpty()){
-            throw new RuntimeException("订单明细不存在");
+        if (orderItemList == null || orderItemList.isEmpty()) {
+            throw new BaseException(MessageConstant.ORDER_ITEM_NOT_FOUND);
         }
-        // 遍历订单明细，扣减对应SKU库存
+
         for (OmsOrderItem orderItem : orderItemList) {
-            // 查询SKU库存信息
-            LambdaQueryWrapper<PmsSkuStock> skuQueryWrapper = new LambdaQueryWrapper<>();
-            skuQueryWrapper.eq(PmsSkuStock::getId, orderItem.getProductSkuId());
-            PmsSkuStock skuStock = pmsSkuStockMapper.selectOne(skuQueryWrapper);
-
-            if(skuStock == null){
-                throw new RuntimeException(STR."商品SKU不存在，SKU ID：\{orderItem.getProductSkuId()}");
+            // 一条 SQL 完成"判断 + 扣减"，数据库行锁保证并发安全
+            int rows = pmsSkuStockMapper.reduceStock(orderItem.getProductSkuId(), orderItem.getProductQuantity());
+            if (rows == 0) {
+                throw new BaseException(MessageConstant.SKU_STOCK_INSUFFICIENT + "，商品：" + orderItem.getProductName());
             }
-
-            // 检查库存是否充足
-            if(skuStock.getStock() < orderItem.getProductQuantity()){
-                throw new RuntimeException(STR."商品库存不足，商品：\{orderItem.getProductName()}，剩余库存：\{skuStock.getStock()}，需求数量：\{orderItem.getProductQuantity()}");
-            }
-
-            // 扣减库存
-            skuStock.setStock(skuStock.getStock() - orderItem.getProductQuantity());
-            pmsSkuStockMapper.updateById(skuStock);
         }
     }
 
+    /**
+     * 恢复库存（取消订单/退款时用）
+     */
     private void restoreStock(Long orderId) {
         LambdaQueryWrapper<OmsOrderItem> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(OmsOrderItem::getOrderId, orderId);
         List<OmsOrderItem> orderItemList = omsOrderItemMapper.selectList(queryWrapper);
 
-        if(orderItemList == null || orderItemList.isEmpty()){
-            throw new RuntimeException("订单明细不存在");
+        if (orderItemList == null || orderItemList.isEmpty()) {
+            throw new BaseException(MessageConstant.ORDER_ITEM_NOT_FOUND);
         }
 
         for (OmsOrderItem orderItem : orderItemList) {
-            LambdaQueryWrapper<PmsSkuStock> skuQueryWrapper = new LambdaQueryWrapper<>();
-            skuQueryWrapper.eq(PmsSkuStock::getId, orderItem.getProductSkuId());
-            PmsSkuStock skuStock = pmsSkuStockMapper.selectOne(skuQueryWrapper);
-
-            if(skuStock == null){
-                throw new RuntimeException(STR."商品SKU不存在，SKU ID：\{orderItem.getProductSkuId()}");
-            }
-
-            skuStock.setStock(skuStock.getStock() + orderItem.getProductQuantity());
-            pmsSkuStockMapper.updateById(skuStock);
+            pmsSkuStockMapper.restoreStock(orderItem.getProductSkuId(), orderItem.getProductQuantity());
         }
     }
 }

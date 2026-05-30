@@ -3,6 +3,8 @@ package com.wsh.hpu.portal.service.Impl;
 import cn.hutool.jwt.Claims;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.wsh.hpu.common.context.BaseContext;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.common.properties.JwtProperties;
 import com.wsh.hpu.common.utils.JwtUtil;
 import com.wsh.hpu.common.utils.PasswordEncoderUtil;
@@ -54,16 +56,16 @@ public class UmsMemberServiceImpl implements UmsMemberService {
 
         if (StringUtils.hasText(phone)) {
             if (!StringUtils.hasText(authCode)) {
-                throw new RuntimeException("请输入验证码");
+                throw new BaseException(MessageConstant.AUTH_CODE_EMPTY);
             }
             String redisKey = AUTH_CODE + phone;
             String redisCode = stringRedisTemplate.opsForValue().get(redisKey);
             // 验证码不存在
             if (redisCode == null) {
-                throw new RuntimeException("验证码已过期");
+                throw new BaseException(MessageConstant.AUTH_CODE_EXPIRED);
             }
             if (!redisCode.equals(authCode)) {
-                throw new RuntimeException("验证码错误");
+                throw new BaseException(MessageConstant.AUTH_CODE_ERROR);
             }
             stringRedisTemplate.delete(redisKey);
         }
@@ -72,7 +74,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
         queryWrapper.eq(UmsMember::getUsername, username);
         UmsMember existMember = umsMemberMapper.selectOne(queryWrapper);
         if (existMember != null) {
-            throw new RuntimeException("用户名已存在");
+            throw new BaseException(MessageConstant.USERNAME_ALREADY_EXISTS);
         }
         //判断手机号是否存在
         if (StringUtils.hasText(phone)) {
@@ -80,7 +82,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
             phoneQueryWrapper.eq(UmsMember::getPhone, phone);
             UmsMember existPhoneMember = umsMemberMapper.selectOne(phoneQueryWrapper);
             if (existPhoneMember != null) {
-                throw new RuntimeException("手机号已被注册");
+                throw new BaseException(MessageConstant.PHONE_ALREADY_EXISTS);
             }
         }
         UmsMember member = new UmsMember();
@@ -119,11 +121,11 @@ public class UmsMemberServiceImpl implements UmsMemberService {
         //2、查询数据库
         UmsMember member = umsMemberMapper.selectOne(queryWrapper);
         if (member == null) {
-            throw new RuntimeException("用户不存在");
+            throw new BaseException(MessageConstant.USER_NOT_FOUND);
         }
         //3、判断密码是否相等
         if (!PasswordEncoderUtil.matches(password, member.getPassword())) {
-            throw new RuntimeException("密码错误");
+            throw new BaseException(MessageConstant.PASSWORD_ERROR);
         }
         //4、相等、生成token
         Map<String, Object> claims = new HashMap<>();
@@ -169,16 +171,16 @@ public class UmsMemberServiceImpl implements UmsMemberService {
         Long memberId = BaseContext.getCurrentId();
         UmsMember member = umsMemberMapper.selectById(memberId);
         if (PasswordEncoderUtil.matches(userUpdatePasswordDTO.getPassword(), member.getPassword())) {
-            throw new RuntimeException("新密码不能与旧密码相同");
+            throw new BaseException(MessageConstant.PASSWORD_SAME_AS_OLD);
         }
         //判断验证码
         String redisKey = AUTH_CODE + userUpdatePasswordDTO.getTelephone();
         String redisCode = stringRedisTemplate.opsForValue().get(redisKey);
         if (redisCode == null) {
-            throw new RuntimeException("验证码已过期");
+            throw new BaseException(MessageConstant.AUTH_CODE_EXPIRED);
         }
         if (!redisCode.equals(userUpdatePasswordDTO.getAuthCode())) {
-            throw new RuntimeException("验证码错误");
+            throw new BaseException(MessageConstant.AUTH_CODE_ERROR);
         }
         stringRedisTemplate.delete(redisKey);
         //修改密码
@@ -197,10 +199,10 @@ public class UmsMemberServiceImpl implements UmsMemberService {
         long memberId = BaseContext.getCurrentId();
         UmsMember member = umsMemberMapper.selectById(memberId);
         if (member == null) {
-            throw new RuntimeException("用户不存在");
+            throw new BaseException(MessageConstant.USER_NOT_FOUND);
         }
         if (member.getStatus() == 0) {
-            throw new RuntimeException("账号已被禁用");
+            throw new BaseException(MessageConstant.ACCOUNT_LOCKED);
         }
         // 生成新的 token
         Map<String, Object> claims = new HashMap<>();

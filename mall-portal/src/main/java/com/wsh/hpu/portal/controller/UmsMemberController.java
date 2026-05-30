@@ -10,6 +10,7 @@ import com.wsh.hpu.portal.mapper.UmsMemberMapper;
 import com.wsh.hpu.portal.service.UmsMemberService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -37,7 +38,7 @@ public class UmsMemberController {
     //todo 后续注册需要实现绑定手机号功能
     @PostMapping("/register")
     @Operation(summary = "会员注册")
-    public Result<UmsMemberVO> register(UmsMemberDTO umsMemberDTO) {
+    public Result<UmsMemberVO> register(@Valid @RequestBody UmsMemberDTO umsMemberDTO) {
         log.info("会员注册{}", umsMemberDTO);
         return Result.success(umsMemberService.register(umsMemberDTO));
 
@@ -63,7 +64,7 @@ public class UmsMemberController {
      */
     @PostMapping("/login")
     @Operation(summary = "会员登录")
-    public Result<UserLoginVO> login(@RequestBody UserLoginDTO userLoginDTO) {
+    public Result<UserLoginVO> login(@Valid @RequestBody UserLoginDTO userLoginDTO) {
         log.info("会员登录{}", userLoginDTO);
         return Result.success(umsMemberService.login(userLoginDTO));
     }
@@ -87,7 +88,7 @@ public class UmsMemberController {
 
     @PutMapping("/updatePassword")
     @Operation(summary = "修改密码")
-    public Result updatePassword(@RequestBody UserUpdatePasswordDTO userUpdatePasswordDTO){
+    public Result updatePassword(@Valid @RequestBody UserUpdatePasswordDTO userUpdatePasswordDTO){
         log.info("修改密码{}", userUpdatePasswordDTO);
         umsMemberService.updatePassword(userUpdatePasswordDTO);
         return Result.success();

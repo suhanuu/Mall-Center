@@ -6,6 +6,8 @@ import com.wsh.hpu.admin.service.PmsSkuStockService;
 import com.wsh.hpu.pojo.dto.admin.PmsSkuStockDTO;
 import com.wsh.hpu.pojo.entity.admin.PmsSkuStock;
 import com.wsh.hpu.pojo.vo.admin.PmsSkuStockVO;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -37,7 +39,7 @@ public class PmsSkuStockServiceImpl implements PmsSkuStockService {
         List<PmsSkuStock> list = pmsSkuStockMapper.selectList(wrapper);
         if (list == null || list.isEmpty())
         {
-            throw new RuntimeException("没有找到对应的SKU库存");
+            throw new BaseException(MessageConstant.SKU_NOT_FOUND);
         }
         //转换为VO列表
         List<PmsSkuStockVO> pmsSkuStockVOList = new ArrayList<>();

@@ -6,6 +6,7 @@ import com.wsh.hpu.pojo.entity.user.OmsCartItem;
 import com.wsh.hpu.portal.service.OmsCartItemService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -28,7 +29,7 @@ public class OmsCartItemController {
      */
     @PostMapping("add")
     @Operation(summary = "添加购物车")
-    public Result addCart(@RequestBody OmsCartItemDTO omsCartItemDTO) {
+    public Result addCart(@Valid @RequestBody OmsCartItemDTO omsCartItemDTO) {
         log.info("添加购物车");
         omsCartItemService.addCart(omsCartItemDTO);
         return Result.success();

@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wsh.hpu.common.Api.PageResult;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 
 import com.wsh.hpu.pojo.dto.user.PmsRecommendBrandPageDTO;
 import com.wsh.hpu.pojo.entity.admin.PmsBrand;
@@ -49,7 +51,7 @@ public class PmsPortalBrandServiceImpl implements PmsPortalBrandService {
         PmsBrand pmsBrand = pmsPortalBrandMapper.selectById(brandId);
         if(pmsBrand == null)
         {
-            throw new RuntimeException("品牌不存在");
+            throw new BaseException(MessageConstant.BRAND_NOT_FOUND);
         }
         return pmsBrand;
     }

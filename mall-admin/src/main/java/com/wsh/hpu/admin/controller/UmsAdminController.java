@@ -10,6 +10,7 @@ import com.wsh.hpu.pojo.vo.admin.AdminLoginVO;
 import com.wsh.hpu.pojo.vo.admin.UmsAdminVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -30,7 +31,7 @@ public class UmsAdminController {
      */
     @PostMapping("/register")
     @Operation(summary = "用户注册")
-    public Result<UmsAdminVO> userRegister(@RequestBody UmsAdminDTO umsAdminDTO){
+    public Result<UmsAdminVO> userRegister(@Valid @RequestBody UmsAdminDTO umsAdminDTO){
         log.info("用户注册{}", umsAdminDTO);
         UmsAdminVO umsAdminVO = umsAdminService.register(umsAdminDTO);
         return Result.success(umsAdminVO);
@@ -43,7 +44,7 @@ public class UmsAdminController {
      */
     @PostMapping("/login")
     @Operation(summary = "用户登录")
-    public Result<AdminLoginVO> userLogin(@RequestBody AdminLoginDTO adminLoginDTO) {
+    public Result<AdminLoginVO> userLogin(@Valid @RequestBody AdminLoginDTO adminLoginDTO) {
         log.info("用户登录{}", adminLoginDTO);
         AdminLoginVO adminLoginVO = umsAdminService.login(adminLoginDTO);
         return Result.success(adminLoginVO);
@@ -98,7 +99,7 @@ public class UmsAdminController {
      */
     @PostMapping("/update/{id}")
     @Operation(summary = "更新用户")
-    public Result updateUser(@PathVariable Long id, @RequestBody UmsAdminDTO umsAdminDTO) {
+    public Result updateUser(@PathVariable Long id, @Valid @RequestBody UmsAdminDTO umsAdminDTO) {
         log.info("用户id:{},更新用户{}", id,umsAdminDTO);
         umsAdminService.updateUser(id, umsAdminDTO);
         return Result.success();

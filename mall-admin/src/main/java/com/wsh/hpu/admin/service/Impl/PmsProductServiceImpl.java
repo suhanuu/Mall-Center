@@ -8,6 +8,8 @@ import com.wsh.hpu.admin.mapper.PmsProductMapper;
 import com.wsh.hpu.admin.mapper.PmsSkuStockMapper;
 import com.wsh.hpu.admin.service.PmsProductService;
 import com.wsh.hpu.common.Api.PageResult;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.admin.PmsProductDTO;
 import com.wsh.hpu.pojo.dto.admin.PmsProductPageDTO;
 import com.wsh.hpu.pojo.dto.admin.PmsSkuStockDTO;
@@ -97,7 +99,7 @@ public class PmsProductServiceImpl implements PmsProductService {
         //判断商品是否存在
         if(pmsProduct == null)
         {
-            throw new RuntimeException("商品不存在");
+            throw new BaseException(MessageConstant.PRODUCT_NOT_FOUND);
         }
         BeanUtils.copyProperties(pmsProduct, pmsProductVO);
         //获取商品分类

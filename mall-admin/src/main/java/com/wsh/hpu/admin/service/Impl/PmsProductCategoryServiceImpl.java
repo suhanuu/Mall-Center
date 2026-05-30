@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wsh.hpu.admin.mapper.PmsProductCategoryMapper;
 import com.wsh.hpu.admin.service.PmsProductCategoryService;
 import com.wsh.hpu.common.Api.PageResult;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.admin.PmsProductCategoryDTO;
 import com.wsh.hpu.pojo.dto.admin.PmsProductCategoryPageDTO;
 import com.wsh.hpu.pojo.entity.admin.PmsProductCategory;
@@ -156,7 +158,7 @@ public class PmsProductCategoryServiceImpl implements PmsProductCategoryService 
         List<PmsProductCategory> children = pmsProductCategoryMapper.selectList(childWrapper);
         //5、判断是否有子类
         if (children != null && !children.isEmpty()) {
-            throw new RuntimeException("有子类不能删除");
+            throw new BaseException(MessageConstant.CATEGORY_HAS_CHILDREN);
         }
         //6、删除
         pmsProductCategoryMapper.deleteById(id);

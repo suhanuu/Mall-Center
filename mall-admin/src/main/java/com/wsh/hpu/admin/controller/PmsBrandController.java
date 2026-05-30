@@ -8,6 +8,7 @@ import com.wsh.hpu.pojo.dto.admin.PmsBrandPageDTO;
 import com.wsh.hpu.pojo.vo.admin.PmsBrandVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -67,7 +68,7 @@ public class PmsBrandController {
      */
     @PostMapping("create")
     @Operation(summary = "添加品牌")
-    public Result createBrand(@RequestBody PmsBrandDTO pmsBrandDTO) {
+    public Result createBrand(@Valid @RequestBody PmsBrandDTO pmsBrandDTO) {
         log.info("添加品牌{}", pmsBrandDTO);
         pmsBrandService.createBrand(pmsBrandDTO);
         return Result.success();
@@ -81,7 +82,7 @@ public class PmsBrandController {
      */
     @PostMapping("/update/{id}")
     @Operation(summary = "修改品牌")
-    public Result updateBrand(@PathVariable Long id, @RequestBody PmsBrandDTO pmsBrandDTO) {
+    public Result updateBrand(@PathVariable Long id, @Valid @RequestBody PmsBrandDTO pmsBrandDTO) {
         log.info("更新品牌{}", pmsBrandDTO);
         pmsBrandService.updateBrand(id, pmsBrandDTO);
         return Result.success();

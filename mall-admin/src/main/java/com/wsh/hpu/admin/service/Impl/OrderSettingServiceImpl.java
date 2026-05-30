@@ -2,6 +2,8 @@ package com.wsh.hpu.admin.service.Impl;
 
 import com.wsh.hpu.admin.mapper.OrderSettingMapper;
 import com.wsh.hpu.admin.service.OrderSettingService;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.admin.OrderSettingDTO;
 import com.wsh.hpu.pojo.entity.admin.OrderSetting;
 import com.wsh.hpu.pojo.vo.admin.OrderSettingVO;
@@ -24,7 +26,7 @@ public class OrderSettingServiceImpl implements OrderSettingService {
     public OrderSettingVO getOrderSetting(Long id) {
         OrderSetting orderSetting = orderSettingMapper.selectById( id);
         if (orderSetting == null) {
-            throw new RuntimeException("订单设置不存在");
+            throw new BaseException(MessageConstant.ORDER_SETTING_NOT_FOUND);
         }
         return new OrderSettingVO().builder()
                 .id(orderSetting.getId())

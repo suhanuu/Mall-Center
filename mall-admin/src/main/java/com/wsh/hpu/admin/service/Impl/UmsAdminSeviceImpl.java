@@ -6,6 +6,8 @@ import com.wsh.hpu.admin.mapper.UmsAdminMapper;
 import com.wsh.hpu.admin.service.UmsAdminService;
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.context.BaseContext;
+import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.common.properties.JwtProperties;
 import com.wsh.hpu.common.utils.JwtUtil;
 import com.wsh.hpu.common.utils.PasswordEncoderUtil;
@@ -78,15 +80,15 @@ public class UmsAdminSeviceImpl implements UmsAdminService {
         UmsAdmin umsAdmin = umsAdminMapper.selectByPasswordAndUsername(adminLoginDTO);
         //2、判断用户是否存在
         if (umsAdmin == null) {
-            throw new RuntimeException("用户名或密码错误");
+            throw new BaseException(MessageConstant.LOGIN_FAILED);
         }
         //3、验证密码
         if (!PasswordEncoderUtil.matches(adminLoginDTO.getPassword(), umsAdmin.getPassword())) {
-            throw new RuntimeException("用户名或密码错误");
+            throw new BaseException(MessageConstant.LOGIN_FAILED);
         }
         //4、判断账号是否被禁用
         if (umsAdmin.getStatus() == 0) {
-            throw new RuntimeException("账号已被禁用");
+            throw new BaseException(MessageConstant.ACCOUNT_LOCKED);
         }
         //5、生成token
         Map<String, Object> claims = new HashMap<String, Object>();
