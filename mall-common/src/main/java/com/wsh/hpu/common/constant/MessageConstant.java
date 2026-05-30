@@ -63,6 +63,9 @@ public class MessageConstant {
     public static final String ADDRESS_NO_EDIT_PERMISSION = "无权修改此地址";
     public static final String ADDRESS_NO_DELETE_PERMISSION = "无权删除此地址";
 
+    // ========== 会员等级 ==========
+    public static final String MEMBER_LEVEL_NOT_FOUND = "会员等级不存在";
+
     // ========== 文件上传 ==========
     public static final String UPLOAD_FAILED = "文件上传失败";
 }

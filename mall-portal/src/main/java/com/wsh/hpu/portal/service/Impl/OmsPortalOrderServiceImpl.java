@@ -77,6 +77,19 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         lambdaQueryWrapper.eq(UmsMemberReceiveAddress::getDefaultStatus, 1);
         UmsMemberReceiveAddress umsMemberReceiveAddress = umsMemberReceiveAddressMapper.selectOne(lambdaQueryWrapper);
 
+        //如果没有默认收货地址，则为最后一个收货地址
+        if(umsMemberReceiveAddress == null){
+            lambdaQueryWrapper = new LambdaQueryWrapper<>();
+            lambdaQueryWrapper.eq(UmsMemberReceiveAddress::getMemberId, memberId);
+            lambdaQueryWrapper.orderByDesc(UmsMemberReceiveAddress::getId);
+            lambdaQueryWrapper.last("LIMIT 1");
+            umsMemberReceiveAddress = umsMemberReceiveAddressMapper.selectOne(lambdaQueryWrapper);
+
+            if(umsMemberReceiveAddress == null){
+                throw new BaseException(MessageConstant.ADDRESS_NOT_FOUND);
+            }
+        }
+
         //封装返回
         UserOrderDetailVO userOrderDetailVO = UserOrderDetailVO.builder()
                 .cartPromotionList(cartPromotionList)
