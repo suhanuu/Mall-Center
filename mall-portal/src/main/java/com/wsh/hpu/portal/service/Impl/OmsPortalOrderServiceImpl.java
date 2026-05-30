@@ -89,7 +89,6 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
                 throw new BaseException(MessageConstant.ADDRESS_NOT_FOUND);
             }
         }
-
         //封装返回
         UserOrderDetailVO userOrderDetailVO = UserOrderDetailVO.builder()
                 .cartPromotionList(cartPromotionList)

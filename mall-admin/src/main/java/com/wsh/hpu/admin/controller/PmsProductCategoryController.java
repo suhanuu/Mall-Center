@@ -67,7 +67,6 @@ public class PmsProductCategoryController {
      * @param pmsProductCategoryDTO
      * @return
      */
-    //todo 后续捕捉非法数据异常（parentId = -1）
     @PostMapping("/create")
     @Operation(summary = "添加分类")
     public Result create(@RequestBody @Valid PmsProductCategoryDTO pmsProductCategoryDTO) {

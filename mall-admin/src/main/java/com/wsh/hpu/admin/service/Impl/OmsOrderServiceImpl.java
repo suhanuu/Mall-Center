@@ -147,28 +147,23 @@ public class OmsOrderServiceImpl implements OmsOrderService {
      * 批量删除订单
      * @param ids
      */
-    //todo 删除订单 是修改订单状态deleteStatus 还是删除数据库
+    /**
+     * 软删除订单：设置 deleteStatus = 1，不物理删除数据
+     */
     @Override
     public void delete(List<Long> ids) {
-        List<Long> deleteIds = new ArrayList<>();
         for (Long id : ids) {
-            OmsOrder omsOrder = new OmsOrder();
-            omsOrder.setId(id);
-            LambdaQueryWrapper<OmsOrder> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(OmsOrder::getId, id);
-            omsOrder = omsOrderMapper.selectOne(queryWrapper);
-            //1、判断订单是否存在
-            if(omsOrder == null)
-            {
+            OmsOrder omsOrder = omsOrderMapper.selectById(id);
+            if (omsOrder == null) {
                 throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
             }
-            //2、判断订单状态要在已发货之前
-            if(!Objects.equals(omsOrder.getStatus(), OmsOrder.Already_Close)) {
+            // 只能删除已关闭的订单
+            if (!Objects.equals(omsOrder.getStatus(), OmsOrder.Already_Close)) {
                 throw new BaseException(MessageConstant.ORDER_STATUS_NOT_CLOSED);
             }
-            deleteIds.add(id);
+            omsOrder.setDeleteStatus(1);
+            omsOrderMapper.updateById(omsOrder);
         }
-        omsOrderMapper.deleteBatchIds(deleteIds);
     }
 
     /**
