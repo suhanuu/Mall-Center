@@ -64,7 +64,6 @@ public class UmsMemberController {
             log.warn("IP {} 验证码发送过于频繁", clientIp);
             return Result.error(MessageConstant.SMS_RATE_LIMIT_IP);
         }
-
         // 2. 手机号限流：同一手机号 60 秒内只能发一次
         String phoneKey = "limit:sms:phone:" + phone;
         Boolean sendBefore = stringRedisTemplate.hasKey(phoneKey);
@@ -79,8 +78,7 @@ public class UmsMemberController {
             log.warn("手机号 {} 今日验证码发送已达上限", phone);
             return Result.error(MessageConstant.SMS_DAILY_LIMIT);
         }
-
-        // ========== 通过检查，发送验证码 ==========
+        //通过检查，发送验证码
 
         String code = String.format("%06d", new Random().nextInt(1000000));
         String redisKey = AUTH_CODE + phone;
@@ -94,7 +92,7 @@ public class UmsMemberController {
         stringRedisTemplate.expire(dailyKey, getSecondsUntilMidnight(), TimeUnit.SECONDS);
 
         log.info("验证码已保存至Redis，手机号：{}，验证码：{}", phone, code);
-        return Result.success(STR."验证码：\{code}");
+        return Result.success("验证码已发送，请注意查收");
     }
 
     /**
