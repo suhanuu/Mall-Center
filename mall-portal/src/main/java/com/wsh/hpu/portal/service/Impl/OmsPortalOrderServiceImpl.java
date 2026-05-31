@@ -7,6 +7,7 @@ import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.context.BaseContext;
 import com.wsh.hpu.common.constant.MessageConstant;
 import com.wsh.hpu.common.exception.BaseException;
+import com.wsh.hpu.common.payment.PaymentService;
 import com.wsh.hpu.pojo.dto.user.GenerateOrderDTO;
 import com.wsh.hpu.pojo.dto.user.OrderPageDTO;
 import com.wsh.hpu.pojo.entity.admin.OmsOrder;
@@ -32,6 +33,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
@@ -46,6 +48,13 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     private OmsOrderItemMapper omsOrderItemMapper;
     @Autowired
     private PmsSkuStockMapper pmsSkuStockMapper;
+
+    /**
+     * Spring 自动注入所有 PaymentService 实现：{"alipayService": AlipayServiceImpl}
+     * 根据 payType(1=支付宝, 2=微信) 匹配对应实现
+     */
+    @Autowired
+    private Map<String, PaymentService> paymentServiceMap;
 
 
     /**
@@ -145,34 +154,76 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     }
 
     /**
-     * 支付成功回调
-     * @param id
-     * @param payType
+     * 创建支付 → 根据订单的 payType 选择支付渠道，返回支付参数给前端
+     * @param orderId
+     * @return 支付宝返回HTML表单，微信返回JSAPI参数
+     */
+    @Override
+    public String createPay(Long orderId) {
+        OmsOrder order = omsPortalOrderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        if (!order.getStatus().equals(OmsOrder.Wait_Pay)) {
+            throw new BaseException(MessageConstant.ORDER_STATUS_NOT_PAY);
+        }
+
+        // 根据 payType 找到对应的支付服务
+        PaymentService paymentService = getPaymentService(order.getPayType());
+        if (paymentService == null) {
+            throw new BaseException("不支持的支付方式");
+        }
+
+        return paymentService.createPay(order.getOrderSn(), order.getPayAmount(), "mall商城订单");
+    }
+
+    /**
+     * 处理支付成功回调（由支付平台异步通知触发，不走用户 session）
+     * @param orderSn 订单号
+     */
+    @Transactional
+    @Override
+    public void handlePaySuccess(String orderSn) {
+        OmsOrder order = omsPortalOrderMapper.selectOne(
+                new LambdaQueryWrapper<OmsOrder>().eq(OmsOrder::getOrderSn, orderSn));
+
+        if (order == null) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        // 幂等性：已处理过直接返回
+        if (!order.getStatus().equals(OmsOrder.Wait_Pay)) {
+            return;
+        }
+
+        order.setStatus(OmsOrder.Wait_Delivery);
+        order.setPaymentTime(LocalDateTime.now());
+        order.setModifyTime(LocalDateTime.now());
+        omsPortalOrderMapper.updateById(order);
+
+        // 支付成功后删除购物车
+        omsCartItemMapper.delete(new LambdaQueryWrapper<OmsCartItem>()
+                .eq(OmsCartItem::getMemberId, order.getMemberId()));
+        // 扣减库存
+        reduceStock(order.getId());
+    }
+
+    /**
+     * 支付成功回调（旧接口，前端同步调用，保留兼容）
+     * 建议前端改用 POST /order/pay/{orderId} + 支付平台异步回调
      */
     @Transactional
     @Override
     public void paySucess(Long id, Integer payType) {
-        //1、查询订单
         OmsOrder omsOrder = omsPortalOrderMapper.selectById(id);
 
-        //2、todo 根据支付方式调用接口
-        //3、更改订单状态
-        if(omsOrder == null){
+        if (omsOrder == null) {
             throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
-        // 检查订单状态，防止重复支付
-        if(!omsOrder.getStatus().equals(OmsOrder.Wait_Pay)){
+        if (!omsOrder.getStatus().equals(OmsOrder.Wait_Pay)) {
             throw new BaseException(MessageConstant.ORDER_STATUS_NOT_PAY);
         }
-        omsOrder.setStatus(OmsOrder.Wait_Delivery);//待发货
-        omsOrder.setPaymentTime(LocalDateTime.now());//支付时间
-        omsOrder.setModifyTime(LocalDateTime.now());//修改时间
-        omsPortalOrderMapper.updateById(omsOrder);
-        //4、删除购物车
-        omsCartItemMapper.delete(new LambdaQueryWrapper<OmsCartItem>() .eq(OmsCartItem::getMemberId, BaseContext.getCurrentId()));
-        //5、发送消息给WMS，进行库存扣减
-        reduceStock(id);
-
+        // 直接完成支付（不走真实支付渠道，适合线下转账等场景）
+        handlePaySuccess(omsOrder.getOrderSn());
     }
 
     /**
@@ -217,8 +268,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     }
 
     /**
-     * 取消订单
-     * @param orderId
+     * 取消订单（含真实退款）
      */
     @Override
     public void cancelUserOrder(Long orderId) {
@@ -232,21 +282,31 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         }
 
         Integer status = omsOrder.getStatus();
-        //待付款状态
+        //待付款状态 → 直接关闭
         if(status.equals(OmsOrder.Wait_Pay)){
             omsOrder.setStatus(OmsOrder.Already_Close);
             omsOrder.setModifyTime(LocalDateTime.now());
             omsPortalOrderMapper.updateById(omsOrder);
         }
-        //待发货状态
+        //待发货状态 → 先退款，再恢复库存，再关闭
         else if(status.equals(OmsOrder.Wait_Delivery)){
+            // 调用真实退款接口
+            PaymentService paymentService = getPaymentService(omsOrder.getPayType());
+            if (paymentService != null) {
+                boolean refunded = paymentService.refund(
+                        omsOrder.getOrderSn(),
+                        omsOrder.getPayAmount(),
+                        omsOrder.getTotalAmount());
+                if (!refunded) {
+                    throw new BaseException("退款失败，请稍后重试");
+                }
+            }
+            // 恢复库存
             restoreStock(orderId);
 
             omsOrder.setStatus(OmsOrder.Already_Close);
             omsOrder.setModifyTime(LocalDateTime.now());
             omsPortalOrderMapper.updateById(omsOrder);
-
-            // TODO: 调用退款接口，根据支付方式原路退回
         }
         else{
             throw new BaseException(MessageConstant.ORDER_STATUS_NOT_CANCEL);
@@ -350,6 +410,17 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
                 throw new BaseException(MessageConstant.SKU_STOCK_INSUFFICIENT + "，商品：" + orderItem.getProductName());
             }
         }
+    }
+
+    /**
+     * 根据支付类型获取对应的支付服务
+     * @param payType 1=支付宝, 2=微信
+     */
+    private PaymentService getPaymentService(Integer payType) {
+        return paymentServiceMap.values().stream()
+                .filter(s -> s.getPayType().equals(payType))
+                .findFirst()
+                .orElse(null);
     }
 
     /**

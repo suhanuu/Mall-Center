@@ -65,6 +65,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(jwtTokenInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns("/sso/login", "/sso/register", "/sso/sendAuthCode")
+                .excludePathPatterns("/payNotify/**")
                 .excludePathPatterns("/doc.html", "/webjars/**", "/v3/api-docs/**", "/swagger-resources/**");
     }
 }

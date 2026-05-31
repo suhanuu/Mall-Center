@@ -24,7 +24,20 @@ public interface OmsPortalOrderService {
     GenerOrderVO generateOrder(GenerateOrderDTO generateOrderDTO);
 
     /**
-     * 支付成功回调
+     * 创建支付 → 返回支付参数给前端
+     * @param orderId
+     * @return 支付宝返回HTML表单
+     */
+    String createPay(Long orderId);
+
+    /**
+     * 处理支付成功回调（由支付平台异步通知触发）
+     * @param orderSn 订单号
+     */
+    void handlePaySuccess(String orderSn);
+
+    /**
+     * 支付成功回调（旧接口，前端同步调用，保留兼容）
      * @param id
      * @param payType
      */

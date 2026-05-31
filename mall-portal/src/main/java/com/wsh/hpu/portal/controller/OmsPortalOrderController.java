@@ -53,10 +53,18 @@ public class OmsPortalOrderController {
     }
 
     /**
-     * 支付成功回调
-     * @param id
-     * @param payType
-     * @return
+     * 创建支付 → 返回支付宝HTML表单 / 微信JSAPI参数
+     */
+    @PostMapping("/pay/{orderId}")
+    @Operation(summary = "发起支付")
+    public Result<String> pay(@PathVariable Long orderId) {
+        log.info("发起支付，订单ID: {}", orderId);
+        String payForm = omsPortalOrderService.createPay(orderId);
+        return Result.success(payForm);
+    }
+
+    /**
+     * 支付成功回调（保留兼容，建议用异步通知）
      */
     @PostMapping("/paySucess")
     @Operation(summary = "支付成功回调")
