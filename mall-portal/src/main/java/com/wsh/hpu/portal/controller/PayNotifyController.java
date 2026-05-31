@@ -2,6 +2,7 @@ package com.wsh.hpu.portal.controller;
 
 import com.wsh.hpu.common.payment.PaymentService;
 import com.wsh.hpu.portal.service.OmsPortalOrderService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,7 +60,6 @@ public class PayNotifyController {
             log.error("处理支付回调异常，订单号: {}", orderSn, e);
             return "failure";
         }
-
         // 4. 必须返回 success，支付宝收到后停止通知
         return "success";
     }

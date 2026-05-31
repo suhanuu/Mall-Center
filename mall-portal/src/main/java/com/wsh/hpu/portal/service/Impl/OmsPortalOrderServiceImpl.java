@@ -186,7 +186,6 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     public void handlePaySuccess(String orderSn) {
         OmsOrder order = omsPortalOrderMapper.selectOne(
                 new LambdaQueryWrapper<OmsOrder>().eq(OmsOrder::getOrderSn, orderSn));
-
         if (order == null) {
             throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }

@@ -67,7 +67,7 @@ public class OmsPortalOrderController {
      * 支付成功回调（保留兼容，建议用异步通知）
      */
     @PostMapping("/paySucess")
-    @Operation(summary = "支付成功回调")
+    @Operation(summary = "支付成功回调(旧的，以实现支付功能，可删除)")
     public Result paySucess(@RequestParam Long id, @RequestParam Integer payType) {
         log.info("支付成功回调");
         omsPortalOrderService.paySucess(id, payType);
