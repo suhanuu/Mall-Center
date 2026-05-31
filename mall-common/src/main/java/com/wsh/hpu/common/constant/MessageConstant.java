@@ -25,6 +25,9 @@ public class MessageConstant {
     public static final String AUTH_CODE_EMPTY = "请输入验证码";
     public static final String AUTH_CODE_EXPIRED = "验证码已过期";
     public static final String AUTH_CODE_ERROR = "验证码错误";
+    public static final String SMS_RATE_LIMIT_IP = "操作过于频繁，请稍后再试";
+    public static final String SMS_RATE_LIMIT_PHONE = "验证码已发送，请60秒后再试";
+    public static final String SMS_DAILY_LIMIT = "今日验证码发送次数已达上限";
 
     // ========== 商品/品牌/分类 ==========
     public static final String PRODUCT_NOT_FOUND = "商品不存在";

@@ -193,7 +193,6 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         if (!order.getStatus().equals(OmsOrder.Wait_Pay)) {
             return;
         }
-
         order.setStatus(OmsOrder.Wait_Delivery);
         order.setPaymentTime(LocalDateTime.now());
         order.setModifyTime(LocalDateTime.now());

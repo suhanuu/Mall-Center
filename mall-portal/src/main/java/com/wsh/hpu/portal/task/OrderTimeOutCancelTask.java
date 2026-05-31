@@ -31,7 +31,6 @@ public class OrderTimeOutCancelTask {
 
     @Autowired
     private Map<String, PaymentService> paymentServiceMap;
-
     @Autowired
     private OmsPortalOrderService omsPortalOrderService;
 
@@ -45,7 +44,6 @@ public class OrderTimeOutCancelTask {
         int overtimeMinutes = setting != null && setting.getNormalOrderOvertime() != null
                 ? setting.getNormalOrderOvertime() : 30;
         LocalDateTime deadline = LocalDateTime.now().minusMinutes(overtimeMinutes);
-
         // 2. 查询待付款且超时的订单
         LambdaQueryWrapper<OmsOrder> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(OmsOrder::getStatus, OmsOrder.Wait_Pay)
@@ -62,7 +60,6 @@ public class OrderTimeOutCancelTask {
         for (OmsOrder order : timeoutOrders) {
             // 3.1 根据 payType 找到支付服务
             PaymentService paymentService = getPaymentService(order.getPayType());
-
             // 3.2 调支付平台查询真实状态
             if (paymentService != null) {
                 String tradeStatus = paymentService.queryPayStatus(order.getOrderSn());

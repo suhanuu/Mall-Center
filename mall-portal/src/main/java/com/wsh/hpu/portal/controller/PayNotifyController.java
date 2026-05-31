@@ -2,6 +2,7 @@ package com.wsh.hpu.portal.controller;
 
 import com.wsh.hpu.common.payment.PaymentService;
 import com.wsh.hpu.portal.service.OmsPortalOrderService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/payNotify")
 @Slf4j
+@Tag(name = "支付异步通知回调")
 public class PayNotifyController {
 
     @Autowired
@@ -36,6 +38,7 @@ public class PayNotifyController {
      * 必须返回 "success"，否则支付宝会持续重试
      */
     @PostMapping("/alipay")
+    @Operation(summary = "支付宝异步通知")
     public String alipayNotify(HttpServletRequest request) {
         log.info("收到支付宝异步通知");
 
@@ -48,7 +51,6 @@ public class PayNotifyController {
             log.error("支付宝通知验签失败");
             return "failure";
         }
-
         // 3. 处理订单
         String orderSn = params.get("out_trade_no");
         String tradeNo = params.get("trade_no");
