@@ -1,5 +1,6 @@
 package com.wsh.hpu.admin.service.Impl;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -14,15 +15,43 @@ import com.wsh.hpu.pojo.entity.admin.PmsProductCategory;
 import com.wsh.hpu.pojo.vo.admin.PmsProductCategoryVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
 public class PmsProductCategoryServiceImpl implements PmsProductCategoryService {
+
+    private static final String CACHE_CATEGORY_TREE = "cache:category:tree";// 缓存key
+    private static final String LOCK_CATEGORY_TREE = "lock:category:tree";// 锁key
+    private static final String CACHE_NULL = "NULL";// 缓存空值
+    private static final long CACHE_TTL_SECONDS = 3600;// 缓存时间
+    private static final int TTL_RANDOM_RANGE = 300;// 随机范围
     @Autowired
     private PmsProductCategoryMapper pmsProductCategoryMapper;
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
+    /**
+     * 获取随机时间
+     */
+    private long randomTtl() {
+        return CACHE_TTL_SECONDS + ThreadLocalRandom.current().nextInt(TTL_RANDOM_RANGE);
+    }
+    /**
+     * 删除分类缓存
+     */
+    private void deleteCategoryTreeCache() {
+        stringRedisTemplate.delete(CACHE_CATEGORY_TREE);
+    }
+
+
+
     /**
      * 获取商品分类列表
      * @param parentId
@@ -59,33 +88,78 @@ public class PmsProductCategoryServiceImpl implements PmsProductCategoryService 
 
     @Override
     public List<PmsProductCategoryVO> listWithChildren() {
-        LambdaQueryWrapper<PmsProductCategory> wrapper = new LambdaQueryWrapper<>();
+        //1、查询缓存
+        String cacheValue = stringRedisTemplate.opsForValue().get(CACHE_CATEGORY_TREE);
+        //2、缓存命中
+       if(StringUtils.hasText(cacheValue)){
+           if(CACHE_NULL.equals(cacheValue))
+           {
+               return null;
+           }
+           return JSONUtil.toList(cacheValue, PmsProductCategoryVO.class);
+       }
+        //3、缓存未命中
+        //4、加锁
+        Boolean lock = stringRedisTemplate.opsForValue().setIfAbsent(LOCK_CATEGORY_TREE, "1",100, TimeUnit.SECONDS);
+        if(Boolean.TRUE.equals(lock)){
+            try{
+                //双重检查
+                if(StringUtils.hasText(cacheValue)){
+                    if(CACHE_NULL.equals(cacheValue))
+                    {
+                        return null;
+                    }
+                    return JSONUtil.toList(cacheValue, PmsProductCategoryVO.class);
+                }
+                LambdaQueryWrapper<PmsProductCategory> wrapper = new LambdaQueryWrapper<>();
 
-        wrapper.eq(PmsProductCategory::getParentId, 0)
-                .orderByAsc(PmsProductCategory::getSort)
-                .orderByDesc(PmsProductCategory::getCreateTime);
+                wrapper.eq(PmsProductCategory::getParentId, 0)
+                        .orderByAsc(PmsProductCategory::getSort)
+                        .orderByDesc(PmsProductCategory::getCreateTime);
 
-        List<PmsProductCategory> parentCategories = pmsProductCategoryMapper.selectList(wrapper);
+                List<PmsProductCategory> parentCategories = pmsProductCategoryMapper.selectList(wrapper);
+                List<PmsProductCategoryVO> result = parentCategories.stream()
+                        .map(parent -> {
+                            //创建vo对象，将上面查询到的父类属性赋值给vo对象
+                            PmsProductCategoryVO vo = new PmsProductCategoryVO();
+                            BeanUtils.copyProperties(parent, vo);
 
-        return parentCategories.stream()
-                .map(parent -> {
-                    //创建vo对象，将上面查询到的父类属性赋值给vo对象
-                    PmsProductCategoryVO vo = new PmsProductCategoryVO();
-                    BeanUtils.copyProperties(parent, vo);
+                            //查询子类
+                            LambdaQueryWrapper<PmsProductCategory> childWrapper = new LambdaQueryWrapper<>();
+                            childWrapper.eq(PmsProductCategory::getParentId, parent.getId())
+                                    .orderByAsc(PmsProductCategory::getSort)
+                                    .orderByDesc(PmsProductCategory::getCreateTime);
 
-                    //查询子类
-                    LambdaQueryWrapper<PmsProductCategory> childWrapper = new LambdaQueryWrapper<>();
-                    childWrapper.eq(PmsProductCategory::getParentId, parent.getId())
-                            .orderByAsc(PmsProductCategory::getSort)
-                            .orderByDesc(PmsProductCategory::getCreateTime);
+                            List<PmsProductCategory> children = pmsProductCategoryMapper.selectList(childWrapper);
 
-                    List<PmsProductCategory> children = pmsProductCategoryMapper.selectList(childWrapper);
+                            vo.setChildren(children);
+                            return vo;
+                        })
+                        .collect(Collectors.toList());
 
-                    vo.setChildren(children);
+                //5、缓存数据
+                stringRedisTemplate.opsForValue()
+                        .set(CACHE_CATEGORY_TREE, JSONUtil.toJsonStr(result),
+                                randomTtl(), TimeUnit.SECONDS);
 
-                    return vo;
-                })
-                .collect(Collectors.toList());
+                return result;
+
+            }finally {
+                //释放锁
+                stringRedisTemplate.delete(LOCK_CATEGORY_TREE);
+            }
+        }else {
+            try {
+                Thread.sleep(50);
+            }catch(InterruptedException e){
+                Thread.currentThread().interrupt();
+            }
+            return listWithChildren();
+        }
+
+
+
+
     }
 
     /**
@@ -123,6 +197,8 @@ public class PmsProductCategoryServiceImpl implements PmsProductCategoryService 
         BeanUtils.copyProperties(pmsProductCategoryDTO, pmsProductCategory);
         //2、添加分类
         pmsProductCategoryMapper.insert(pmsProductCategory);
+        //3、清除缓存
+        deleteCategoryTreeCache();
     }
 
     /**
@@ -136,6 +212,8 @@ public class PmsProductCategoryServiceImpl implements PmsProductCategoryService 
         BeanUtils.copyProperties(pmsProductCategoryDTO, pmsProductCategory);
         pmsProductCategory.setId(id);
         pmsProductCategoryMapper.updateById(pmsProductCategory);
+        //清除缓存
+        deleteCategoryTreeCache();
     }
 
     /**
@@ -162,6 +240,8 @@ public class PmsProductCategoryServiceImpl implements PmsProductCategoryService 
         }
         //6、删除
         pmsProductCategoryMapper.deleteById(id);
+        //7、清除缓存
+        deleteCategoryTreeCache();
     }
 
     /**
@@ -172,6 +252,8 @@ public class PmsProductCategoryServiceImpl implements PmsProductCategoryService 
     @Override
     public void updateShowStatus(List<Long> ids, Integer showStatus) {
         pmsProductCategoryMapper.updateShowStatus(ids, showStatus);
+        //清除缓存
+        deleteCategoryTreeCache();
     }
 
     /**
@@ -182,5 +264,7 @@ public class PmsProductCategoryServiceImpl implements PmsProductCategoryService 
     @Override
     public void updateNavStatus(List<Long> ids, Integer navStatus) {
         pmsProductCategoryMapper.updateNavStatus(ids, navStatus);
+        //清除缓存
+        deleteCategoryTreeCache();
     }
 }

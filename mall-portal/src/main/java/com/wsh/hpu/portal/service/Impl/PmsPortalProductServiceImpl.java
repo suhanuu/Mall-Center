@@ -33,6 +33,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class PmsPortalProductServiceImpl implements PmsPortalProductService {
+    //分类树
+    private static final String CACHE_CATEGORY_TREE = "cache:category:tree";
+    private static final String LOCK_CATEGORY_TREE = "lock:category:tree";
 
     private static final String CACHE_PRODUCT_DETAIL = "cache:product:detail:";
     private static final String LOCK_PRODUCT_DETAIL = "lock:product:detail:"; // 互斥锁
@@ -59,7 +62,6 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
     private long getCacheProductDetailTTL() {
         return CACHE_TTL_SECONDS + ThreadLocalRandom.current().nextInt(TTL_RANDOM_RANGE);
     }
-
 
 
 
@@ -121,7 +123,7 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
         }
         //3、缓存未命中
         //4、加锁
-        Boolean lock = stringRedisTemplate.opsForValue().setIfAbsent(LOCK_PRODUCT_DETAIL + id, "lock");
+        Boolean lock = stringRedisTemplate.opsForValue().setIfAbsent(LOCK_PRODUCT_DETAIL + id, "lock", 10, TimeUnit.SECONDS);
         if(Boolean.TRUE.equals(lock))
         {
             try {
@@ -175,28 +177,70 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
      */
     @Override
     public List<PmsProductCategoryVO> listWithChildren() {
-        //1、查询所有一级分类
-        LambdaQueryWrapper<PmsProductCategory> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(PmsProductCategory::getParentId, 0);
-        List<PmsProductCategory> pmsProductCategoryList = pmsProductCategoryMapper.selectList(queryWrapper);
-        //2、查询所有二级分类
-        return pmsProductCategoryList.stream()
-                .map(parent -> {
-                    //创建vo对象，将上面查询到的父类属性赋值给vo对象
-                    PmsProductCategoryVO vo = new PmsProductCategoryVO();
-                    BeanUtils.copyProperties(parent, vo);
-                    //查询子类
-                    LambdaQueryWrapper<PmsProductCategory> childWrapper = new LambdaQueryWrapper<>();
-                    childWrapper.eq(PmsProductCategory::getParentId, parent.getId())
-                            .orderByAsc(PmsProductCategory::getSort)
-                            .orderByDesc(PmsProductCategory::getCreateTime);
+        //1、查询缓存
+        String cacheValue = stringRedisTemplate.opsForValue().get(CACHE_CATEGORY_TREE);
+        //2、缓存命中
+        if(StringUtils.hasText(cacheValue)){
+            if(CACHE_NULL.equals(cacheValue))
+            {
+                return null;
+            }
+            return JSONUtil.toList(cacheValue, PmsProductCategoryVO.class);
+        }
+        //3、缓存未命中
+        //4、加锁
+        Boolean lock = stringRedisTemplate.opsForValue().setIfAbsent(LOCK_CATEGORY_TREE, "lock", 10, TimeUnit.SECONDS);
+        if(Boolean.TRUE.equals(lock))
+        {
+            try{
+                cacheValue = stringRedisTemplate.opsForValue().get(CACHE_CATEGORY_TREE);
+                if(StringUtils.hasText(cacheValue))
+                {
+                    if(CACHE_NULL.equals(cacheValue))
+                    {
+                        return null;
+                    }
+                    return JSONUtil.toList(cacheValue, PmsProductCategoryVO.class);
+                }
+                //1、查询所有一级分类
+                LambdaQueryWrapper<PmsProductCategory> queryWrapper = new LambdaQueryWrapper<>();
+                queryWrapper.eq(PmsProductCategory::getParentId, 0);
+                List<PmsProductCategory> pmsProductCategoryList = pmsProductCategoryMapper.selectList(queryWrapper);
+                //2、查询所有二级分类
+                List<PmsProductCategoryVO> pmsProductCategoryVOList = pmsProductCategoryList.stream()
+                        .map(parent -> {
+                            //创建vo对象，将上面查询到的父类属性赋值给vo对象
+                            PmsProductCategoryVO vo = new PmsProductCategoryVO();
+                            BeanUtils.copyProperties(parent, vo);
+                            //查询子类
+                            LambdaQueryWrapper<PmsProductCategory> childWrapper = new LambdaQueryWrapper<>();
+                            childWrapper.eq(PmsProductCategory::getParentId, parent.getId())
+                                    .orderByAsc(PmsProductCategory::getSort)
+                                    .orderByDesc(PmsProductCategory::getCreateTime);
 
-                    List<PmsProductCategory> children = pmsProductCategoryMapper.selectList(childWrapper);
+                            List<PmsProductCategory> children = pmsProductCategoryMapper.selectList(childWrapper);
 
-                    vo.setChildren(children);
+                            vo.setChildren(children);
 
-                    return vo;
-                })
-                .collect(Collectors.toList());
+                            return vo;
+                        })
+                        .toList();
+                //3、写入缓存
+                stringRedisTemplate.opsForValue().set(CACHE_CATEGORY_TREE, JSONUtil.toJsonStr(pmsProductCategoryVOList), getCacheProductDetailTTL(), TimeUnit.SECONDS);
+
+                return pmsProductCategoryVOList;
+
+            }finally{
+                //删除锁
+                stringRedisTemplate.delete(LOCK_CATEGORY_TREE);
+            }
+        }else{
+            try{
+                Thread.sleep(50);
+            }catch (InterruptedException e){
+                Thread.currentThread().interrupt();
+            }
+            return listWithChildren();
+        }
     }
 }
