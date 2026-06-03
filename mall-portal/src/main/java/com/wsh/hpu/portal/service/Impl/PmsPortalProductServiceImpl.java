@@ -1,5 +1,6 @@
 package com.wsh.hpu.portal.service.Impl;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -21,14 +22,24 @@ import com.wsh.hpu.portal.mapper.PmsPortalBrandMapper;
 import com.wsh.hpu.portal.service.PmsPortalProductService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
 public class PmsPortalProductServiceImpl implements PmsPortalProductService {
+
+    private static final String CACHE_PRODUCT_DETAIL = "cache:product:detail:";
+    private static final String LOCK_PRODUCT_DETAIL = "lock:product:detail:"; // 互斥锁
+
+    private static final String CACHE_NULL = "NULL";// 缓存空值
+    private static final long CACHE_TTL_SECONDS = 1800;                 // 30分钟
+    private static final int TTL_RANDOM_RANGE = 300;                    // ±5分钟
 
     @Autowired
     private PmsPortalProductMapper pmsPortalProductMapper;
@@ -38,6 +49,19 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
     private PmsSkuStockMapper pmsSkuStockMapper;
     @Autowired
     private PmsProductCategoryMapper pmsProductCategoryMapper;
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
+    /**
+     * 获取商品详情缓存的TTL
+     * @return
+     */
+    private long getCacheProductDetailTTL() {
+        return CACHE_TTL_SECONDS + ThreadLocalRandom.current().nextInt(TTL_RANDOM_RANGE);
+    }
+
+
+
 
     /**
      *  前台商品搜索
@@ -83,23 +107,66 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
      */
     @Override
     public PmsProductVO detail(Long id) {
-        //查询商品信息
-        PmsProduct pmsProduct = pmsPortalProductMapper.selectById(id);
-        if(pmsProduct == null) {
-            throw new BaseException(MessageConstant.PRODUCT_NOT_FOUND);
+
+        //1、查询缓存
+        String productDetail = stringRedisTemplate.opsForValue().get(CACHE_PRODUCT_DETAIL + id);
+        //2、缓存命中
+        if(StringUtils.hasText(productDetail))
+        {
+            if(productDetail.equals(CACHE_NULL))
+            {
+                return null;
+            }
+            return JSONUtil.toBean(productDetail, PmsProductVO.class);
         }
-        PmsProductVO pmsProductVO = new PmsProductVO();
-        BeanUtils.copyProperties(pmsProduct, pmsProductVO);
-        //查询商品品牌
-        PmsBrand pmsBrand = pmsPortalBrandMapper.selectById(pmsProduct.getBrandId());
-        PmsBrandVO pmsBrandVO = new PmsBrandVO();
-        BeanUtils.copyProperties(pmsBrand, pmsBrandVO);
-        pmsProductVO.setBrand(pmsBrandVO);
-        //查询商品sku库存信息
-        List<PmsSkuStock> pmsSkuStockList = pmsSkuStockMapper.selectList(new LambdaQueryWrapper<PmsSkuStock>()
-                .eq(PmsSkuStock::getProductId, id));
-        pmsProductVO.setSkuStockList(pmsSkuStockList);
-        return pmsProductVO;
+        //3、缓存未命中
+        //4、加锁
+        Boolean lock = stringRedisTemplate.opsForValue().setIfAbsent(LOCK_PRODUCT_DETAIL + id, "lock");
+        if(Boolean.TRUE.equals(lock))
+        {
+            try {
+                //双重检查
+                productDetail = stringRedisTemplate.opsForValue().get(CACHE_PRODUCT_DETAIL + id);
+                if(StringUtils.hasText(productDetail))
+                {
+                    if(productDetail.equals(CACHE_NULL))
+                    {
+                        return null;
+                    }
+                    return JSONUtil.toBean(productDetail, PmsProductVO.class);
+                }
+                //查询商品信息
+                PmsProduct pmsProduct = pmsPortalProductMapper.selectById(id);
+                if(pmsProduct == null) {
+                    throw new BaseException(MessageConstant.PRODUCT_NOT_FOUND);
+                }
+                PmsProductVO pmsProductVO = new PmsProductVO();
+                BeanUtils.copyProperties(pmsProduct, pmsProductVO);
+                //查询商品品牌
+                PmsBrand pmsBrand = pmsPortalBrandMapper.selectById(pmsProduct.getBrandId());
+                PmsBrandVO pmsBrandVO = new PmsBrandVO();
+                BeanUtils.copyProperties(pmsBrand, pmsBrandVO);
+                pmsProductVO.setBrand(pmsBrandVO);
+                //查询商品sku库存信息
+                List<PmsSkuStock> pmsSkuStockList = pmsSkuStockMapper.selectList(new LambdaQueryWrapper<PmsSkuStock>()
+                        .eq(PmsSkuStock::getProductId, id));
+                pmsProductVO.setSkuStockList(pmsSkuStockList);
+
+                //写入缓存
+                stringRedisTemplate.opsForValue().set(CACHE_PRODUCT_DETAIL + id, JSONUtil.toJsonStr(pmsProductVO), getCacheProductDetailTTL(), TimeUnit.SECONDS);
+                return pmsProductVO;
+            }finally {
+                stringRedisTemplate.delete(LOCK_PRODUCT_DETAIL + id);
+            }
+
+        }else{
+            try{
+                Thread.sleep(50);
+            }catch (InterruptedException e){
+                Thread.currentThread().interrupt();
+            }
+            return detail(id);
+        }
     }
 
     /**

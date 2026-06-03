@@ -20,6 +20,7 @@ import com.wsh.hpu.pojo.vo.admin.PmsProductVO;
 import com.wsh.hpu.pojo.vo.admin.PmsSkuStockVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,12 +28,23 @@ import java.util.List;
 @Service
 public class PmsProductServiceImpl implements PmsProductService {
 
+    private static final String CACHE_PRODUCT_DETAIL = "cache:product:detail:";
+
     @Autowired
     private PmsProductMapper pmsProductMapper;
     @Autowired
     private PmsSkuStockMapper pmsSkuStockMapper;
     @Autowired
     private PmsProductCategoryMapper pmsProductCategoryMapper;
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
+    /**
+     * 删除缓存
+     */
+    private void deleteBrandCache(Long id) {
+        stringRedisTemplate.delete(CACHE_PRODUCT_DETAIL + "id");
+    }
     /**
      * 创建商品
      * @param pmsProductDTO
@@ -51,7 +63,6 @@ public class PmsProductServiceImpl implements PmsProductService {
             //插入SKU
             pmsSkuStockMapper.insert(pmsSkuStock);
         }
-
 
     }
 
@@ -151,6 +162,8 @@ public class PmsProductServiceImpl implements PmsProductService {
                     new LambdaQueryWrapper<PmsSkuStock>().eq(PmsSkuStock::getProductId, id)
             );
         }
+        //删除缓存
+        deleteBrandCache(id);
     }
 
     /**
@@ -161,6 +174,8 @@ public class PmsProductServiceImpl implements PmsProductService {
     @Override
     public void updatePublishStatus(List<Long> ids, Integer publishStatus) {
         pmsProductMapper.updatePublishStatus(ids,publishStatus);
+        //删除缓存
+        ids.forEach(this::deleteBrandCache);
     }
 
     /**
@@ -171,5 +186,7 @@ public class PmsProductServiceImpl implements PmsProductService {
     @Override
     public void updateDeleteStatus(List<Long> ids, Integer deleteStatus) {
         pmsProductMapper.updateDeleteStatus(ids,deleteStatus);
+        //删除缓存
+        ids.forEach(this::deleteBrandCache);
     }
 }

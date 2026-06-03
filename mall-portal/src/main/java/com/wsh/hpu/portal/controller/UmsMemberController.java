@@ -67,7 +67,7 @@ public class UmsMemberController {
         // 2. 手机号限流：同一手机号 60 秒内只能发一次
         String phoneKey = "limit:sms:phone:" + phone;
         Boolean sendBefore = stringRedisTemplate.hasKey(phoneKey);
-        if (Boolean.TRUE.equals(sendBefore)) {
+        if (sendBefore) {
             log.warn("手机号 {} 60秒内重复请求验证码", phone);
             return Result.error(MessageConstant.SMS_RATE_LIMIT_PHONE);
         }
@@ -83,7 +83,6 @@ public class UmsMemberController {
         String code = String.format("%06d", new Random().nextInt(1000000));
         String redisKey = AUTH_CODE + phone;
         stringRedisTemplate.opsForValue().set(redisKey, code, Auth_code_TTL, TimeUnit.MINUTES);
-
         // 记录限流计数
         stringRedisTemplate.opsForValue().increment(ipKey, 1);
         stringRedisTemplate.expire(ipKey, 60, TimeUnit.SECONDS);
