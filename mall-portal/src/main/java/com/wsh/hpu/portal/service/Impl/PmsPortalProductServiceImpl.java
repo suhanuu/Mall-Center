@@ -175,33 +175,58 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
         //1、查询缓存
         String productDetail = stringRedisTemplate.opsForValue().get(CACHE_PRODUCT_DETAIL + id);
         //2、缓存命中
-        if(StringUtils.hasText(productDetail))
-        {
-            if(productDetail.equals(CACHE_NULL))
-            {
+        if (StringUtils.hasText(productDetail)) {
+            if (productDetail.equals(CACHE_NULL)) {
                 return null;
             }
-            return JSONUtil.toBean(productDetail, PmsProductVO.class);
+            PmsProductVO cachedVO = JSONUtil.toBean(productDetail, PmsProductVO.class);
+
+            // 检查是否是预热的基本数据（brand 或 skuStockList 为 null）
+            if (cachedVO.getBrand() == null || cachedVO.getSkuStockList() == null) {
+                // 懒加载补充缺失的数据
+                fillMissingData(cachedVO);
+
+                // 更新缓存为完整数据
+                stringRedisTemplate.opsForValue().set(
+                        CACHE_PRODUCT_DETAIL + id,
+                        JSONUtil.toJsonStr(cachedVO),
+                        getCacheProductDetailTTL(),
+                        TimeUnit.SECONDS);
+
+            }
+
+            return cachedVO;
         }
         //3、缓存未命中
         //4、加锁
         Boolean lock = stringRedisTemplate.opsForValue().setIfAbsent(LOCK_PRODUCT_DETAIL + id, "lock", 10, TimeUnit.SECONDS);
-        if(Boolean.TRUE.equals(lock))
-        {
+        if (Boolean.TRUE.equals(lock)) {
             try {
                 //双重检查
                 productDetail = stringRedisTemplate.opsForValue().get(CACHE_PRODUCT_DETAIL + id);
-                if(StringUtils.hasText(productDetail))
-                {
-                    if(productDetail.equals(CACHE_NULL))
-                    {
+                if (StringUtils.hasText(productDetail)) {
+                    if (productDetail.equals(CACHE_NULL)) {
                         return null;
                     }
-                    return JSONUtil.toBean(productDetail, PmsProductVO.class);
+                    PmsProductVO cachedVO = JSONUtil.toBean(productDetail, PmsProductVO.class);
+                    // 检查是否是预热的基本数据（brand 或 skuStockList 为 null）
+                    if (cachedVO.getBrand() == null || cachedVO.getSkuStockList() == null) {
+                        // 懒加载补充缺失的数据
+                        fillMissingData(cachedVO);
+                        // 更新缓存为完整数据
+                        stringRedisTemplate.opsForValue().set(
+                                CACHE_PRODUCT_DETAIL + id,
+                                JSONUtil.toJsonStr(cachedVO),
+                                getCacheProductDetailTTL(),
+                                TimeUnit.SECONDS);
+
+                    }
+
+                    return cachedVO;
                 }
                 //查询商品信息
                 PmsProduct pmsProduct = pmsPortalProductMapper.selectById(id);
-                if(pmsProduct == null) {
+                if (pmsProduct == null) {
                     throw new BaseException(MessageConstant.PRODUCT_NOT_FOUND);
                 }
                 PmsProductVO pmsProductVO = new PmsProductVO();
@@ -219,17 +244,39 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
                 //写入缓存
                 stringRedisTemplate.opsForValue().set(CACHE_PRODUCT_DETAIL + id, JSONUtil.toJsonStr(pmsProductVO), getCacheProductDetailTTL(), TimeUnit.SECONDS);
                 return pmsProductVO;
-            }finally {
+            } finally {
                 stringRedisTemplate.delete(LOCK_PRODUCT_DETAIL + id);
             }
 
-        }else{
-            try{
+        } else {
+            try {
                 Thread.sleep(50);
-            }catch (InterruptedException e){
+            } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
             return detail(id);
+        }
+    }
+    /**
+     * 补全商品缺失的品牌和 SKU 数据
+     * @param vo 需要补全的商品 VO
+     */
+    private void fillMissingData(PmsProductVO vo) {
+        // 补全品牌信息
+        if(vo.getBrand() == null && vo.getBrandId() != null) {
+            PmsBrand pmsBrand = pmsPortalBrandMapper.selectById(vo.getBrandId());
+            if(pmsBrand != null) {
+                PmsBrandVO pmsBrandVO = new PmsBrandVO();
+                BeanUtils.copyProperties(pmsBrand, pmsBrandVO);
+                vo.setBrand(pmsBrandVO);
+            }
+        }
+        // 补全 SKU 列表
+        if(vo.getSkuStockList() == null || vo.getSkuStockList().isEmpty()) {
+            List<PmsSkuStock> pmsSkuStockList = pmsSkuStockMapper.selectList(
+                    new LambdaQueryWrapper<PmsSkuStock>()
+                            .eq(PmsSkuStock::getProductId, vo.getId()));
+            vo.setSkuStockList(pmsSkuStockList);
         }
     }
 
