@@ -58,6 +58,8 @@ public class MessageConstant {
     public static final String ORDER_NO_PERMISSION = "无权操作此订单";
     public static final String SKU_STOCK_NOT_FOUND = "商品SKU不存在";
     public static final String SKU_STOCK_INSUFFICIENT = "商品库存不足";
+    public static final String ORDER_DUPLICATE = "订单已提交，请勿重复下单";
+    public static final String ORDER_SUBMIT_TO_FAST = "操作太快了，请稍后再试";
 
     // ========== 收货地址 ==========
     public static final String ADDRESS_NOT_FOUND = "地址不存在";

@@ -74,4 +74,10 @@ public interface OmsPortalOrderService {
      * @param orderId
      */
     void deleteOrder(Long orderId);
+
+    /**
+     * 获取幂等健（前端下单调用，返回唯一个唯一token）
+     * @return 幂等字符串
+     */
+    String generateIdempotentToken();
 }

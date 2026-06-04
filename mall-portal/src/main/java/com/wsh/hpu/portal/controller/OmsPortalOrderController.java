@@ -27,6 +27,15 @@ public class OmsPortalOrderController {
     @Autowired
     private OmsPortalOrderService omsPortalOrderService;
 
+
+    @GetMapping("/idempotentToken")
+    @Operation(summary = "获取幂等健")
+    public Result<String> generateIdempotentToken() {
+        log.info("获取幂等健");
+        String idempotentToken = omsPortalOrderService.generateIdempotentToken();
+        return Result.success(idempotentToken);
+    }
+
     /**
      * 生成确认订单
      * @return

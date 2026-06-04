@@ -1,5 +1,6 @@
 package com.wsh.hpu.pojo.dto.user;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -14,4 +15,7 @@ public class GenerateOrderDTO {
 
     @NotEmpty(message = "购物车ID不能为空")
     private List<Long> cartIds;
+
+    @NotBlank(message = "幂等key不能为空")
+    private String idempotentKey;
 }

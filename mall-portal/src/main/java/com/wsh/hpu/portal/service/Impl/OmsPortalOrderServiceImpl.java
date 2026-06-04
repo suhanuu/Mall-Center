@@ -24,6 +24,8 @@ import com.wsh.hpu.portal.mapper.*;
 import com.wsh.hpu.portal.service.OmsPortalOrderService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,9 +36,28 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
+
+    private static final String IDEMPOTENT_KEY_PREXIX = "idempotent:key:prefix"; // 幂等键
+    private static final String USER_ORDER_LOCK_PREFIX = "lock:order:user:";   // 用户下单锁
+    private static final long IDEMPOTENT_TTL_MINUTES = 5;  // 幂等键有效期
+    private static final long USER_LOCK_TTL_SECONDS = 10;  //用户锁超时
+
+    // Lua 脚本：检查并消费幂等令牌
+    private static final String CONSUME_IDEMPOTENT_SCRIPT =
+            "local key = KEYS[1]\n" +                          //获取键名
+                    "local value = redis.call('GET', key)\n" +  //获取键值
+                    "if value == false then\n" +
+                    "    return -1\n" +  // key 不存在，令牌已过期
+                    "end\n" +
+                    "if value == '0' then\n" +
+                    "    return 0\n" +   // 已被消费过
+                    "end\n" +
+                    "redis.call('SET', key, '0', 'EX', ARGV[1])\n" +
+                    "return 1\n";        // 消费成功
 
     @Autowired
     private OmsCartItemMapper omsCartItemMapper;
@@ -49,6 +70,9 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     @Autowired
     private PmsSkuStockMapper pmsSkuStockMapper;
 
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
+
     /**
      * Spring 自动注入所有 PaymentService 实现：{"alipayService": AlipayServiceImpl}
      * 根据 payType(1=支付宝, 2=微信) 匹配对应实现
@@ -57,6 +81,20 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     private Map<String, PaymentService> paymentServiceMap;
 
 
+
+    /**
+     * 生成幂等性令牌
+     * @return
+     */
+    @Override
+    public String generateIdempotentToken() {
+        Long memberId = BaseContext.getCurrentId();
+        //使用UUID生成唯一token，当上用户id前缀方便排查
+        String token = memberId + ":" + IdUtil.simpleUUID();
+        String key = IDEMPOTENT_KEY_PREXIX + token;
+        stringRedisTemplate.opsForValue().set(key,"1", IDEMPOTENT_TTL_MINUTES, TimeUnit.MINUTES);
+        return token;
+    }
     /**
      * 生成确认订单信息
      * @return
@@ -114,43 +152,84 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
      * @param generateOrderDTO
      * @return
      */
-    //todo 添加订单
     @Override
     public GenerOrderVO generateOrder(GenerateOrderDTO generateOrderDTO) {
-        //获取订单详情
-        UserOrderDetailVO userOrderDetailVO = generateConfirmOrder(generateOrderDTO.getCartIds());
-        //向订单表插入数据
+
         Long memberId = BaseContext.getCurrentId();
-        OmsOrder omsOrder = new OmsOrder();
-        omsOrder.setMemberId(memberId);
-        //订单号 雪花算法
-        String orderSn = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
-                + IdUtil.getSnowflake(1, 1).nextIdStr();
-        omsOrder.setOrderSn(orderSn);//订单号
-        omsOrder.setPayAmount(BigDecimal.valueOf(userOrderDetailVO.getPayAmount()));
-        omsOrder.setTotalAmount(BigDecimal.valueOf(userOrderDetailVO.getTotalAmount()));
-        omsOrder.setReceiverName(userOrderDetailVO.getUmsMemberReceiveAddress().getName());//收货人
-        omsOrder.setReceiverPhone(userOrderDetailVO.getUmsMemberReceiveAddress().getPhoneNumber());//收货人电话
-        omsOrder.setReceiverDetailAddress(userOrderDetailVO.getUmsMemberReceiveAddress().getDetailAddress());//收货地址
-        omsOrder.setStatus(OmsOrder.Wait_Pay);//待付款
-        omsOrder.setPayType(generateOrderDTO.getPayType());//支付方式
-        omsPortalOrderMapper.insert(omsOrder);
+        String idempotentKey = generateOrderDTO.getIdempotentKey();
+        String idempotentRedisKey= IDEMPOTENT_KEY_PREXIX + idempotentKey;
+        // 使用 Lua 脚本原子性地检查并消费幂等令牌
+        Long result = stringRedisTemplate.execute(
+                (RedisCallback<Long>) connection -> {
+                    byte[] scriptBytes = CONSUME_IDEMPOTENT_SCRIPT.getBytes();
+                    byte[] keyBytes = idempotentRedisKey.getBytes();
+                    byte[] ttlBytes = String.valueOf(IDEMPOTENT_TTL_MINUTES * 60).getBytes();
 
-        // 保存订单明细
-        saveOrderItems(omsOrder.getId(), orderSn, generateOrderDTO.getCartIds());
+                    return connection.eval(
+                            scriptBytes,  // 脚本
+                            org.springframework.data.redis.connection.ReturnType.INTEGER, // 返回类型
+                            1,  // 键数量
+                            keyBytes,
+                            ttlBytes
+                    );
+                }
+        );
 
-        //返回数据
-        Order order = new Order();
-        order.setPayAmount(userOrderDetailVO.getPayAmount());
-        order.setTotalAmount(userOrderDetailVO.getTotalAmount());
-        order.setOrderSn(orderSn);
-        order.setId(omsOrder.getId());
-        order.setStatus(omsOrder.getStatus());
-        order.setCreateTime(omsOrder.getCreateTime());
+        if (result == null || result == -1) {
+            // key 不存在，说明令牌已过期
+            throw new BaseException(MessageConstant.ORDER_DUPLICATE);
+        }
+        if (result == 0) {
+            // 已被消费过，重复提交
+            throw new BaseException(MessageConstant.ORDER_DUPLICATE);
+        }
 
-        return GenerOrderVO.builder()
-                .Order(order)
-                .build();
+        //生成锁
+        String userLockKey = USER_ORDER_LOCK_PREFIX + memberId;
+        Boolean lock = stringRedisTemplate.opsForValue().setIfAbsent(userLockKey, "1", USER_LOCK_TTL_SECONDS, TimeUnit.SECONDS);
+        if(!Boolean.TRUE.equals(lock)){
+            throw new BaseException(MessageConstant.ORDER_SUBMIT_TO_FAST);
+        }
+        try{
+            //获取订单详情
+            UserOrderDetailVO userOrderDetailVO = generateConfirmOrder(generateOrderDTO.getCartIds());
+            //向订单表插入数据
+            OmsOrder omsOrder = new OmsOrder();
+            omsOrder.setMemberId(memberId);
+            //订单号 雪花算法
+            String orderSn = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+                    + IdUtil.getSnowflake(1, 1).nextIdStr();
+            omsOrder.setOrderSn(orderSn);//订单号
+            omsOrder.setPayAmount(BigDecimal.valueOf(userOrderDetailVO.getPayAmount()));
+            omsOrder.setTotalAmount(BigDecimal.valueOf(userOrderDetailVO.getTotalAmount()));
+            omsOrder.setReceiverName(userOrderDetailVO.getUmsMemberReceiveAddress().getName());//收货人
+            omsOrder.setReceiverPhone(userOrderDetailVO.getUmsMemberReceiveAddress().getPhoneNumber());//收货人电话
+            omsOrder.setReceiverDetailAddress(userOrderDetailVO.getUmsMemberReceiveAddress().getDetailAddress());//收货地址
+            omsOrder.setStatus(OmsOrder.Wait_Pay);//待付款
+            omsOrder.setPayType(generateOrderDTO.getPayType());//支付方式
+            omsPortalOrderMapper.insert(omsOrder);
+
+            // 保存订单明细
+            saveOrderItems(omsOrder.getId(), orderSn, generateOrderDTO.getCartIds());
+
+            //返回数据
+            Order order = new Order();
+            order.setPayAmount(userOrderDetailVO.getPayAmount());
+            order.setTotalAmount(userOrderDetailVO.getTotalAmount());
+            order.setOrderSn(orderSn);
+            order.setId(omsOrder.getId());
+            order.setStatus(omsOrder.getStatus());
+            order.setCreateTime(omsOrder.getCreateTime());
+
+            return GenerOrderVO.builder()
+                    .Order(order)
+                    .build();
+        }finally {
+            //释放锁
+            stringRedisTemplate.delete(userLockKey);
+        }
+
+
     }
 
     /**
@@ -351,6 +430,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         omsOrder.setDeleteStatus(1);
         omsPortalOrderMapper.updateById(omsOrder);
     }
+
 
 
     /**
