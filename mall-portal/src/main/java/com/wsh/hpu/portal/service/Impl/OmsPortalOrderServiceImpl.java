@@ -1,5 +1,6 @@
 package com.wsh.hpu.portal.service.Impl;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -59,6 +60,12 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
                     "redis.call('SET', key, '0', 'EX', ARGV[1])\n" +
                     "return 1\n";        // 消费成功
 
+    //订单缓存
+    private static final String CACHE_ORDER_LIST = "cache:order:list:";
+    private static final String CACHE_ORDER_DETAIL = "cache:order:detail:";
+    private static final long ORDER_LIST_CACHE_TTL = 300;    // 5 分钟
+    private static final long ORDER_DETAIL_CACHE_TTL = 1800; // 30 分钟
+
     @Autowired
     private OmsCartItemMapper omsCartItemMapper;
     @Autowired
@@ -80,7 +87,20 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     @Autowired
     private Map<String, PaymentService> paymentServiceMap;
 
-
+    /**
+     * 删除订单缓存
+     * @param orderId
+     * @param memberId
+     */
+    private void evictOrderCache(Long orderId, Long memberId) {
+        // 删详情缓存
+        stringRedisTemplate.delete(CACHE_ORDER_DETAIL + orderId);
+        // 删列表缓存（模糊匹配，用 scan 或直接删所有 status 的 key）
+        for (int status = 0; status <= 4; status++) {
+            stringRedisTemplate.delete(CACHE_ORDER_LIST + memberId + ":" + status +
+                    ":*");
+        }
+    }
 
     /**
      * 生成幂等性令牌
@@ -312,13 +332,35 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     public PageResult list(OrderPageDTO orderPageDTO) {
         int pageNum = orderPageDTO.getPageNum() == null ? 1 : orderPageDTO.getPageNum();
         int pageSize = orderPageDTO.getPageSize() == null ? 10 : orderPageDTO.getPageSize();
+        Long memberId = BaseContext.getCurrentId();
+
+        // 缓存 key：只对第 1 页做缓存
+        if(pageNum == 1) {
+            String cacheKey = CACHE_ORDER_LIST + memberId + ":" + orderPageDTO.getStatus() + ":" + pageNum + ":" + pageSize;
+            String cacheValue = stringRedisTemplate.opsForValue().get(cacheKey);
+            if (cacheValue != null) {
+                return JSONUtil.toBean(cacheValue, PageResult.class);
+            }
+            Page<OmsOrder> page = new Page<>(pageNum, pageSize);
+
+            LambdaQueryWrapper<OmsOrder> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+            lambdaQueryWrapper.eq(OmsOrder::getMemberId, BaseContext.getCurrentId());
+            lambdaQueryWrapper.eq(orderPageDTO.getStatus() != null, OmsOrder::getStatus, orderPageDTO.getStatus());
+
+            IPage<OmsOrder> omsOrderIPage = omsPortalOrderMapper.selectPage(page, lambdaQueryWrapper);
+            PageResult result = new PageResult(omsOrderIPage.getRecords(), omsOrderIPage.getTotal());
+            stringRedisTemplate.opsForValue().set(cacheKey, JSONUtil.toJsonStr(result));
+            return result;
+        }
+        // 第 2 页及以后继续查DB
         Page<OmsOrder> page = new Page<>(pageNum, pageSize);
-
-        LambdaQueryWrapper<OmsOrder> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-        lambdaQueryWrapper.eq(OmsOrder::getMemberId, BaseContext.getCurrentId());
-        lambdaQueryWrapper.eq(OmsOrder::getStatus, orderPageDTO.getStatus());
-
-        IPage<OmsOrder> omsOrderIPage = omsPortalOrderMapper.selectPage(page, lambdaQueryWrapper);
+        LambdaQueryWrapper<OmsOrder> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(OmsOrder::getMemberId, memberId);
+        // 订单状态：0->待付款；1->待发货；2->已发货；3->已完成；4->已关闭（可选）
+        wrapper.eq(orderPageDTO.getStatus() != null, OmsOrder::getStatus, orderPageDTO.getStatus());
+        wrapper.eq(OmsOrder::getDeleteStatus, 0);
+        wrapper.orderByDesc(OmsOrder::getCreateTime);
+        IPage<OmsOrder> omsOrderIPage = omsPortalOrderMapper.selectPage(page, wrapper);
         return new PageResult(omsOrderIPage.getRecords(), omsOrderIPage.getTotal());
     }
 
@@ -329,6 +371,13 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
      */
     @Override
     public GetUserOrderDetainVO detail(Long orderId) {
+        // 1. 查缓存
+        String cacheKey = CACHE_ORDER_DETAIL + orderId;
+        String cached = stringRedisTemplate.opsForValue().get(cacheKey);
+        if (cached != null) {
+            return JSONUtil.toBean(cached, GetUserOrderDetainVO.class);
+        }
+        // 2. 查DB
         OmsOrder omsOrder = omsPortalOrderMapper.selectById(orderId);
         if(omsOrder == null){
             throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
@@ -341,6 +390,8 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
                 .omsOrder(omsOrder)
                 .orderItemList(omsOrderItemList)
                 .build();
+        //3. 缓存
+        stringRedisTemplate.opsForValue().set(cacheKey, JSONUtil.toJsonStr(getUserOrderDetainVO));
         return getUserOrderDetainVO;
     }
 
