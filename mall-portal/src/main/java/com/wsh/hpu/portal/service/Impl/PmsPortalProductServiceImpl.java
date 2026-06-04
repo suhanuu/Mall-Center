@@ -40,6 +40,11 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
     private static final String CACHE_PRODUCT_DETAIL = "cache:product:detail:";
     private static final String LOCK_PRODUCT_DETAIL = "lock:product:detail:"; // 互斥锁
 
+    //搜索缓存
+    private static final String CACHE_SEARCH = "cache:search:";
+    private static final String LOCK_SEARCH = "lock:search:";
+
+
     private static final String CACHE_NULL = "NULL";// 缓存空值
     private static final long CACHE_TTL_SECONDS = 1800;                 // 30分钟
     private static final int TTL_RANDOM_RANGE = 300;                    // ±5分钟
@@ -63,7 +68,23 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
         return CACHE_TTL_SECONDS + ThreadLocalRandom.current().nextInt(TTL_RANDOM_RANGE);
     }
 
-
+    /**
+     * 构建商品搜索缓存的key
+     * @param dto
+     * @return
+     */
+    private String buildSearchCacheKey(PmsProductPageDTO dto) {
+        String keyword = StringUtils.hasText(dto.getKeyword()) ? dto.getKeyword() :
+                "_";
+        String brandId = dto.getBrandId() != null ?
+                String.valueOf(dto.getBrandId()) : "_";
+        String catId = dto.getProductCategoryId() != null ?
+                String.valueOf(dto.getProductCategoryId()) : "_";
+        int pageNum = dto.getPageNum() != null ? dto.getPageNum() : 1;
+        int pageSize = dto.getPageSize() != null ? dto.getPageSize() : 10;
+        return CACHE_SEARCH + keyword + ":" + brandId + ":" + catId + ":" + pageNum
+                + ":" + pageSize;
+    }
 
     /**
      *  前台商品搜索
@@ -72,34 +93,75 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
      */
     @Override
     public PageResult search(PmsProductPageDTO pmsProductPageDTO) {
-        int pageNum = pmsProductPageDTO.getPageNum() != null ? pmsProductPageDTO.getPageNum() : 1;
-        int pageSize = pmsProductPageDTO.getPageSize() != null ? pmsProductPageDTO.getPageSize() : 10;
+        String cacheKey = buildSearchCacheKey(pmsProductPageDTO);
+        String lockKey = LOCK_SEARCH + cacheKey;
 
-        Page<PmsProduct> page = new Page<>(pageNum, pageSize);
-        LambdaQueryWrapper<PmsProduct> queryWrapper = new LambdaQueryWrapper<>();
-        //添加搜索条件
-        if(StringUtils.hasText(pmsProductPageDTO.getKeyword())){
-            queryWrapper.like(PmsProduct::getName, pmsProductPageDTO.getKeyword());
+        String cacheValue = stringRedisTemplate.opsForValue().get(cacheKey);
+        //缓存命中
+        if(StringUtils.hasText(cacheValue)) {
+            if(cacheValue.equals(CACHE_NULL)){
+                return new PageResult(List.of(), 0L);
+            }
+            return JSONUtil.toBean(cacheValue, PageResult.class);
         }
-        if(pmsProductPageDTO.getBrandId() != null) {
-            queryWrapper.eq(PmsProduct::getBrandId, pmsProductPageDTO.getBrandId());
-        }
-        if(pmsProductPageDTO.getProductCategoryId() != null) {
-            queryWrapper.eq(PmsProduct::getProductCategoryId, pmsProductPageDTO.getProductCategoryId());
-        }
-        queryWrapper.eq(PmsProduct::getPublishStatus, 1);
-        queryWrapper.orderByAsc(PmsProduct::getSort);
-        IPage<PmsProduct> pageResult = pmsPortalProductMapper.selectPage(page, queryWrapper);
-        //将查询结果转为VO
-        List<PmsProductVO> pmsProductVOList = pageResult.getRecords().stream()
-                .map(pmsProduct -> {
-                    PmsProductVO vo = new PmsProductVO();
-                    BeanUtils.copyProperties(pmsProduct, vo);
-                    return vo;
-                })
-                .collect(Collectors.toList());
+        //缓存未命中
+        Boolean lock = stringRedisTemplate.opsForValue().setIfAbsent(lockKey, "lock", 10, TimeUnit.SECONDS);
+        if(Boolean.TRUE.equals(lock)) {
+            try{
+                cacheValue = stringRedisTemplate.opsForValue().get(cacheKey);
+                if(StringUtils.hasText(cacheValue)) {
+                    if(cacheValue.equals(CACHE_NULL)){
+                        return new PageResult(List.of(), 0L);
+                    }
+                    return JSONUtil.toBean(cacheValue, PageResult.class);
+                }
 
-        return new PageResult(pmsProductVOList, pageResult.getTotal());
+                int pageNum = pmsProductPageDTO.getPageNum() != null ? pmsProductPageDTO.getPageNum() : 1;
+                int pageSize = pmsProductPageDTO.getPageSize() != null ? pmsProductPageDTO.getPageSize() : 10;
+
+                Page<PmsProduct> page = new Page<>(pageNum, pageSize);
+                LambdaQueryWrapper<PmsProduct> queryWrapper = new LambdaQueryWrapper<>();
+                //添加搜索条件
+                if(StringUtils.hasText(pmsProductPageDTO.getKeyword())){
+                    queryWrapper.like(PmsProduct::getName, pmsProductPageDTO.getKeyword());
+                }
+                if(pmsProductPageDTO.getBrandId() != null) {
+                    queryWrapper.eq(PmsProduct::getBrandId, pmsProductPageDTO.getBrandId());
+                }
+                if(pmsProductPageDTO.getProductCategoryId() != null) {
+                    queryWrapper.eq(PmsProduct::getProductCategoryId, pmsProductPageDTO.getProductCategoryId());
+                }
+                queryWrapper.eq(PmsProduct::getPublishStatus, 1);
+                queryWrapper.orderByAsc(PmsProduct::getSort);
+                IPage<PmsProduct> pageResult = pmsPortalProductMapper.selectPage(page, queryWrapper);
+                //将查询结果转为VO
+                List<PmsProductVO> pmsProductVOList = pageResult.getRecords().stream()
+                        .map(pmsProduct -> {
+                            PmsProductVO vo = new PmsProductVO();
+                            BeanUtils.copyProperties(pmsProduct, vo);
+                            return vo;
+                        })
+                        .collect(Collectors.toList());
+
+                //写缓存
+                stringRedisTemplate.opsForValue().set(cacheKey, JSONUtil.toJsonStr(new PageResult(pmsProductVOList, pageResult.getTotal())), getCacheProductDetailTTL(), TimeUnit.SECONDS);
+
+                return new PageResult(pmsProductVOList, pageResult.getTotal());
+
+
+            }finally {
+                stringRedisTemplate.delete(lockKey);
+
+            }
+        }else{
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return search(pmsProductPageDTO);
+        }
+
     }
 
     /**

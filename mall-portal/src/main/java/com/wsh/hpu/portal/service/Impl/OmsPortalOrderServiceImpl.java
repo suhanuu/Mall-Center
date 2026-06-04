@@ -500,7 +500,6 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
                 .findFirst()
                 .orElse(null);
     }
-
     /**
      * 恢复库存（取消订单/退款时用）
      */
