@@ -34,6 +34,7 @@ public class MessageConstant {
     public static final String BRAND_NOT_FOUND = "品牌不存在";
     public static final String CATEGORY_HAS_CHILDREN = "有子类不能删除";
     public static final String SKU_NOT_FOUND = "没有找到对应的SKU库存";
+    public static final String PRODUCT_PULL_OFFLINE = "商品已下架";
 
     // ========== 购物车 ==========
     public static final String CART_ITEM_NOT_FOUND = "商品不存在";
@@ -60,6 +61,10 @@ public class MessageConstant {
     public static final String SKU_STOCK_INSUFFICIENT = "商品库存不足";
     public static final String ORDER_DUPLICATE = "订单已提交，请勿重复下单";
     public static final String ORDER_SUBMIT_TO_FAST = "操作太快了，请稍后再试";
+
+    public static final String SECKILL_STOCK_EMPTY = "秒杀商品已售罄";
+    public static final String SECKILL_ORDER_FAILED = "秒杀下单失败，请重试";
+
 
     // ========== 收货地址 ==========
     public static final String ADDRESS_NOT_FOUND = "地址不存在";

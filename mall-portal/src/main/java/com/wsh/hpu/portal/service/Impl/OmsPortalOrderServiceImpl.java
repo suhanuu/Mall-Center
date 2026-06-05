@@ -127,12 +127,12 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         {
             throw new BaseException(MessageConstant.SHOPPING_CART_IS_NULL);
         }
-        Integer totalAmount = 0;
-        Integer payAmount = 0;
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        BigDecimal payAmount = BigDecimal.ZERO;
         List<UserOrderDetail> cartPromotionList = new ArrayList<>();
         for (OmsCartItem omsCartItem : cartItemList) {
-            totalAmount += omsCartItem.getPrice().multiply(new BigDecimal(omsCartItem.getQuantity())).intValue();
-            payAmount += omsCartItem.getPrice().multiply(new BigDecimal(omsCartItem.getQuantity())).intValue();
+            totalAmount = totalAmount.add(omsCartItem.getPrice().multiply(new BigDecimal(omsCartItem.getQuantity())));
+            payAmount = payAmount.add(omsCartItem.getPrice().multiply(new BigDecimal(omsCartItem.getQuantity())));
             UserOrderDetail userOrderDetail = new UserOrderDetail();
             BeanUtils.copyProperties(omsCartItem, userOrderDetail);
             cartPromotionList.add(userOrderDetail);
@@ -220,8 +220,8 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
             String orderSn = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
                     + IdUtil.getSnowflake(1, 1).nextIdStr();
             omsOrder.setOrderSn(orderSn);//订单号
-            omsOrder.setPayAmount(BigDecimal.valueOf(userOrderDetailVO.getPayAmount()));
-            omsOrder.setTotalAmount(BigDecimal.valueOf(userOrderDetailVO.getTotalAmount()));
+            omsOrder.setPayAmount(userOrderDetailVO.getPayAmount());
+            omsOrder.setTotalAmount(userOrderDetailVO.getTotalAmount());
             omsOrder.setReceiverName(userOrderDetailVO.getUmsMemberReceiveAddress().getName());//收货人
             omsOrder.setReceiverPhone(userOrderDetailVO.getUmsMemberReceiveAddress().getPhoneNumber());//收货人电话
             omsOrder.setReceiverDetailAddress(userOrderDetailVO.getUmsMemberReceiveAddress().getDetailAddress());//收货地址
@@ -553,6 +553,9 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     }
     /**
      * 恢复库存（取消订单/退款时用）
+     * 修复说明：原代码只恢复 MySQL 库存，不恢复 Redis seckill:stock:{skuId}，
+     *   下一次 StockSyncTask 会把 Redis 里少了的库存同步回 MySQL，刚恢复的库存就丢了。
+     *   改为同步恢复 Redis 库存并清除售罄标记。
      */
     private void restoreStock(Long orderId) {
         LambdaQueryWrapper<OmsOrderItem> queryWrapper = new LambdaQueryWrapper<>();
@@ -565,6 +568,12 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
 
         for (OmsOrderItem orderItem : orderItemList) {
             pmsSkuStockMapper.restoreStock(orderItem.getProductSkuId(), orderItem.getProductQuantity());
+
+            // 同步恢复 Redis 秒杀库存，防止下次 sync 任务覆盖 MySQL 恢复的库存
+            String stockKey = "seckill:stock:" + orderItem.getProductSkuId();
+            stringRedisTemplate.opsForValue().increment(stockKey, orderItem.getProductQuantity());
+            // 删除售罄标记，让该 SKU 可以继续被秒杀
+            stringRedisTemplate.delete("seckill:soldout:" + orderItem.getProductSkuId());
         }
     }
 }

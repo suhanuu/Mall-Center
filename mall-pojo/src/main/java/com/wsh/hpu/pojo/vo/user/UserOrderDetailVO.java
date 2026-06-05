@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -19,8 +20,8 @@ public class UserOrderDetailVO {
 
     private UmsMemberReceiveAddress umsMemberReceiveAddress;
 
-    private Integer totalAmount;
+    private BigDecimal totalAmount;
 
-    private Integer payAmount;
+    private BigDecimal payAmount;
 
 }

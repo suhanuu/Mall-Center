@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -14,8 +15,8 @@ import java.time.LocalDateTime;
 public class Order {
     private Long id;
     private String orderSn;
-    private Integer totalAmount;
-    private Integer payAmount;
+    private BigDecimal totalAmount;
+    private BigDecimal payAmount;
     private Integer status;
     private LocalDateTime createTime;
 }

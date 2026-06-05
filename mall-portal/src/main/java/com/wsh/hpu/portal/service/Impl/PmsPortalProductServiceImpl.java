@@ -229,6 +229,9 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
                 if (pmsProduct == null) {
                     throw new BaseException(MessageConstant.PRODUCT_NOT_FOUND);
                 }
+                if(pmsProduct.getPublishStatus() != 1){
+                    throw new BaseException(MessageConstant.PRODUCT_PULL_OFFLINE);
+                }
                 PmsProductVO pmsProductVO = new PmsProductVO();
                 BeanUtils.copyProperties(pmsProduct, pmsProductVO);
                 //查询商品品牌
