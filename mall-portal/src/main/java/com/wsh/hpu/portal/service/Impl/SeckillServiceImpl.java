@@ -2,7 +2,7 @@ package com.wsh.hpu.portal.service.Impl;
 
 import cn.hutool.core.util.IdUtil;
 import com.wsh.hpu.common.constant.MessageConstant;
-import com.wsh.hpu.common.context.BaseContext;
+import com.wsh.hpu.security.util.SecurityUtils;
 import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.common.utils.RedisBloomFilter;
 import com.wsh.hpu.pojo.entity.admin.OmsOrder;
@@ -50,7 +50,7 @@ public class SeckillServiceImpl implements SeckillService {
     @Override
     public GenerOrderVO placeSeckillOrder(Long skuId, Integer quantity, String idempotentKey) {
         String productIdStr = String.valueOf(skuId);
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
 
         // ── 第 1 层：布隆过滤器（防缓存穿透） ──
         if (!productBloomFilter.mightContain(productIdStr)) {

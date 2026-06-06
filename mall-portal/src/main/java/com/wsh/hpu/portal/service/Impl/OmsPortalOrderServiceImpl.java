@@ -5,8 +5,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wsh.hpu.common.Api.PageResult;
-import com.wsh.hpu.common.context.BaseContext;
 import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.security.util.SecurityUtils;
 import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.common.payment.PaymentService;
 import com.wsh.hpu.pojo.dto.user.GenerateOrderDTO;
@@ -108,7 +108,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
      */
     @Override
     public String generateIdempotentToken() {
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         //使用UUID生成唯一token，当上用户id前缀方便排查
         String token = memberId + ":" + IdUtil.simpleUUID();
         String key = IDEMPOTENT_KEY_PREXIX + token;
@@ -138,7 +138,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
             cartPromotionList.add(userOrderDetail);
         }
        //获取收货地址
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         LambdaQueryWrapper<UmsMemberReceiveAddress> lambdaQueryWrapper = new LambdaQueryWrapper<>();
         lambdaQueryWrapper.eq(UmsMemberReceiveAddress::getMemberId, memberId);
         lambdaQueryWrapper.eq(UmsMemberReceiveAddress::getDefaultStatus, 1);
@@ -175,7 +175,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     @Override
     public GenerOrderVO generateOrder(GenerateOrderDTO generateOrderDTO) {
 
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         String idempotentKey = generateOrderDTO.getIdempotentKey();
         String idempotentRedisKey= IDEMPOTENT_KEY_PREXIX + idempotentKey;
         // 使用 Lua 脚本原子性地检查并消费幂等令牌
@@ -332,7 +332,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
     public PageResult list(OrderPageDTO orderPageDTO) {
         int pageNum = orderPageDTO.getPageNum() == null ? 1 : orderPageDTO.getPageNum();
         int pageSize = orderPageDTO.getPageSize() == null ? 10 : orderPageDTO.getPageSize();
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
 
         // 缓存 key：只对第 1 页做缓存
         if(pageNum == 1) {
@@ -344,7 +344,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
             Page<OmsOrder> page = new Page<>(pageNum, pageSize);
 
             LambdaQueryWrapper<OmsOrder> lambdaQueryWrapper = new LambdaQueryWrapper<>();
-            lambdaQueryWrapper.eq(OmsOrder::getMemberId, BaseContext.getCurrentId());
+            lambdaQueryWrapper.eq(OmsOrder::getMemberId, SecurityUtils.getCurrentUserId());
             lambdaQueryWrapper.eq(orderPageDTO.getStatus() != null, OmsOrder::getStatus, orderPageDTO.getStatus());
 
             IPage<OmsOrder> omsOrderIPage = omsPortalOrderMapper.selectPage(page, lambdaQueryWrapper);
@@ -404,7 +404,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         if(omsOrder == null){
             throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         if(!omsOrder.getMemberId().equals(memberId)){
             throw new BaseException(MessageConstant.ORDER_NO_PERMISSION);
         }
@@ -451,7 +451,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         if(omsOrder == null){
             throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         if(!omsOrder.getMemberId().equals(memberId)){
             throw new BaseException(MessageConstant.ORDER_NO_PERMISSION);
         }
@@ -474,7 +474,7 @@ public class OmsPortalOrderServiceImpl implements OmsPortalOrderService {
         if(omsOrder == null){
             throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
         }
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         if(!omsOrder.getMemberId().equals(memberId)){
             throw new BaseException(MessageConstant.ORDER_NO_PERMISSION);
         }

@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.wsh.hpu.admin.mapper.UmsAdminMapper;
 import com.wsh.hpu.admin.service.UmsAdminService;
 import com.wsh.hpu.common.Api.PageResult;
-import com.wsh.hpu.common.context.BaseContext;
 import com.wsh.hpu.common.constant.MessageConstant;
 import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.common.properties.JwtProperties;
@@ -17,6 +16,8 @@ import com.wsh.hpu.pojo.dto.admin.UmsAdminDTO;
 import com.wsh.hpu.pojo.entity.admin.UmsAdmin;
 import com.wsh.hpu.pojo.vo.admin.AdminLoginVO;
 import com.wsh.hpu.pojo.vo.admin.UmsAdminVO;
+import com.wsh.hpu.security.token.JwtTokenProvider;
+import com.wsh.hpu.security.util.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,10 +37,13 @@ public class UmsAdminSeviceImpl implements UmsAdminService {
 
     @Autowired
     private UmsAdminMapper umsAdminMapper;
+//    @Autowired
+//    private JwtProperties jwtProperties;
+//    @Autowired
+//    private StringRedisTemplate stringRedisTemplate;
+
     @Autowired
-    private JwtProperties jwtProperties;
-    @Autowired
-    private StringRedisTemplate stringRedisTemplate;
+    private JwtTokenProvider jwtTokenProvider;
 
     /**
      * 用户注册
@@ -91,16 +95,7 @@ public class UmsAdminSeviceImpl implements UmsAdminService {
             throw new BaseException(MessageConstant.ACCOUNT_LOCKED);
         }
         //5、生成token
-        Map<String, Object> claims = new HashMap<String, Object>();
-        claims.put("username", umsAdmin.getUsername());
-        claims.put("id", umsAdmin.getId());
-        String token = JwtUtil.createJWT(
-                jwtProperties.getAdminSecretKey(),
-                jwtProperties.getAdminTtl(),
-                claims);
-        //6、将token保存在redis中
-        String redisKey = TOKEN_PREFIX + umsAdmin.getId();
-        stringRedisTemplate.opsForValue().set(redisKey, token, jwtProperties.getAdminTtl(), TimeUnit.MILLISECONDS);
+        String token = jwtTokenProvider.createToken(umsAdmin.getId(), umsAdmin.getUsername());
         return AdminLoginVO.builder()
                 .token(token)
                 .tokenHead("Bearer")
@@ -116,7 +111,7 @@ public class UmsAdminSeviceImpl implements UmsAdminService {
     @Override
     public UmsAdminVO userInfo() {
         // 获取当前登录用户id
-        Long id = BaseContext.getCurrentId();
+        Long id = SecurityUtils.getCurrentUserId();
         //2、根据id查询用户信息
         UmsAdmin umsAdmin = umsAdminMapper.selectById(id);
         return UmsAdminVO.builder()
@@ -133,10 +128,10 @@ public class UmsAdminSeviceImpl implements UmsAdminService {
      */
     @Override
     public void logout() {
-        Long adminId = BaseContext.getCurrentId();
+        Long adminId = SecurityUtils.getCurrentUserId();
         //把储存在redis的token删除
         if (adminId != null) {
-            stringRedisTemplate.delete(TOKEN_PREFIX + adminId);
+            jwtTokenProvider.invalidateToken(adminId);
         }
     }
 

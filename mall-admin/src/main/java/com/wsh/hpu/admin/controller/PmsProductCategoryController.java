@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/productCategory")
+@RequestMapping("/admin/productCategory")
 @Slf4j
 @Tag(name = "商品分类管理")
 public class PmsProductCategoryController {

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/sku")
+@RequestMapping("/admin/sku")
 @Slf4j
 @Tag(name = "库存管理")
 public class PmsSkuStockController {

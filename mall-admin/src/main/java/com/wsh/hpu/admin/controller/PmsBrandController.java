@@ -17,7 +17,7 @@ import java.util.List;
 
 @RestController
 @Slf4j
-@RequestMapping("/brand")
+@RequestMapping("/admin/brand")
 @Tag(name = "商品品牌管理")
 public class PmsBrandController {
 

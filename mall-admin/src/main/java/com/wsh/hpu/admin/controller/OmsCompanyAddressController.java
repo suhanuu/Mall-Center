@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("companyAddress")
+@RequestMapping("admin/companyAddress")
 @Slf4j
 @Tag(name = "公司详细地址")
 public class OmsCompanyAddressController {

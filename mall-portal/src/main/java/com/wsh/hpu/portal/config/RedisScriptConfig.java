@@ -6,7 +6,6 @@ package com.wsh.hpu.portal.config;
   import org.springframework.data.redis.core.script.DefaultRedisScript;
   import org.springframework.data.redis.core.script.RedisScript;
   import org.springframework.scripting.support.ResourceScriptSource;
-
   @Configuration
   public class RedisScriptConfig {
 

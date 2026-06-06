@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/order")
+@RequestMapping("/admin/order")
 @Slf4j
 @Tag(name = "订单管理")
 public class OmsOrderController {

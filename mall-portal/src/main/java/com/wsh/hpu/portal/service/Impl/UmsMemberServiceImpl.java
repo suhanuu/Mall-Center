@@ -1,12 +1,7 @@
 package com.wsh.hpu.portal.service.Impl;
-
-import cn.hutool.jwt.Claims;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.wsh.hpu.common.context.BaseContext;
 import com.wsh.hpu.common.constant.MessageConstant;
 import com.wsh.hpu.common.exception.BaseException;
-import com.wsh.hpu.common.properties.JwtProperties;
-import com.wsh.hpu.common.utils.JwtUtil;
 import com.wsh.hpu.common.utils.PasswordEncoderUtil;
 import com.wsh.hpu.pojo.dto.user.UmsMemberDTO;
 import com.wsh.hpu.pojo.dto.user.UserLoginDTO;
@@ -16,16 +11,13 @@ import com.wsh.hpu.pojo.vo.user.UmsMemberVO;
 import com.wsh.hpu.pojo.vo.user.UserLoginVO;
 import com.wsh.hpu.portal.mapper.UmsMemberMapper;
 import com.wsh.hpu.portal.service.UmsMemberService;
+import com.wsh.hpu.security.token.JwtTokenProvider;
+import com.wsh.hpu.security.util.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 @Service
 @Slf4j
@@ -35,11 +27,12 @@ public class UmsMemberServiceImpl implements UmsMemberService {
     private UmsMemberMapper umsMemberMapper;
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
+//    @Autowired
+//    private JwtProperties jwtProperties;
     @Autowired
-    private JwtProperties jwtProperties;
+    private JwtTokenProvider jwtTokenProvider;
 
     private static final String AUTH_CODE = "auth:code"; // 验证码key
-    private static final String TOKEN_PREFIX = "Authorization:token:";// token key
     private static final String TOKEN_HEAD = "Bearer ";
 
     /**
@@ -128,11 +121,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
             throw new BaseException(MessageConstant.PASSWORD_ERROR);
         }
         //4、相等、生成token
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("username", member.getUsername());
-        claims.put("id", member.getId());
-        String token = JwtUtil.createJWT(jwtProperties.getAdminSecretKey(), jwtProperties.getAdminTtl(), claims);
-        stringRedisTemplate.opsForValue().set(TOKEN_PREFIX + member.getId(), token, jwtProperties.getAdminTtl(), TimeUnit.MILLISECONDS);
+        String token = jwtTokenProvider.createToken(member.getId(), member.getUsername());
         return new UserLoginVO().builder()
                 .token(token)
                 .tokenHead(TOKEN_HEAD)
@@ -146,7 +135,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
      */
     @Override
     public UmsMemberVO info() {
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         //log.info("memberId:{}", memberId);
         UmsMember member = umsMemberMapper.selectById(memberId);
         return new UmsMemberVO().builder()
@@ -168,7 +157,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
      */
     @Override
     public void updatePassword(UserUpdatePasswordDTO userUpdatePasswordDTO) {
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         UmsMember member = umsMemberMapper.selectById(memberId);
         if (PasswordEncoderUtil.matches(userUpdatePasswordDTO.getPassword(), member.getPassword())) {
             throw new BaseException(MessageConstant.PASSWORD_SAME_AS_OLD);
@@ -196,7 +185,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
      */
     @Override
     public UserLoginVO refreshToken() {
-        long memberId = BaseContext.getCurrentId();
+        long memberId = SecurityUtils.getCurrentUserId();
         UmsMember member = umsMemberMapper.selectById(memberId);
         if (member == null) {
             throw new BaseException(MessageConstant.USER_NOT_FOUND);
@@ -205,14 +194,7 @@ public class UmsMemberServiceImpl implements UmsMemberService {
             throw new BaseException(MessageConstant.ACCOUNT_LOCKED);
         }
         // 生成新的 token
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("username", member.getUsername());
-        claims.put("id", member.getId());
-        String token = JwtUtil.createJWT(jwtProperties.getAdminSecretKey(), jwtProperties.getAdminTtl(), claims);
-
-        // 更新 Redis 中的 token
-        stringRedisTemplate.opsForValue().set(TOKEN_PREFIX + member.getId(), token, jwtProperties.getAdminTtl(), TimeUnit.MILLISECONDS);
-
+       String token = jwtTokenProvider.createToken(member.getId(), member.getUsername());
         return new UserLoginVO().builder()
                 .token(token)
                 .tokenHead(TOKEN_HEAD)

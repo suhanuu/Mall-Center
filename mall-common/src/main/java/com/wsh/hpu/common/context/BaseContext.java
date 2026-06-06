@@ -17,3 +17,7 @@ public class BaseContext {
         threadLocal.remove();
     }
 }
+
+/**
+ * 已经由SecurityContextHolder管理
+ */

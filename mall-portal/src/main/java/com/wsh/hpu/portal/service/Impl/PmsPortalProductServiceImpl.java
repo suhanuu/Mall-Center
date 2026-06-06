@@ -44,7 +44,6 @@ public class PmsPortalProductServiceImpl implements PmsPortalProductService {
     private static final String CACHE_SEARCH = "cache:search:";
     private static final String LOCK_SEARCH = "lock:search:";
 
-
     private static final String CACHE_NULL = "NULL";// 缓存空值
     private static final long CACHE_TTL_SECONDS = 1800;                 // 30分钟
     private static final int TTL_RANDOM_RANGE = 300;                    // ±5分钟

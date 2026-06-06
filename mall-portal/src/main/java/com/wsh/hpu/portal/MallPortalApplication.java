@@ -9,7 +9,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
-@ComponentScan(basePackages = "com.wsh.hpu")
+@ComponentScan(basePackages = {"com.wsh.hpu.portal","com.wsh.hpu.common","com.wsh.hpu.security"})
 @EnableScheduling // 开启定时任务
 @EnableConfigurationProperties({JwtProperties.class, OssProperties.class})
 public class MallPortalApplication {

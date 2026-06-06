@@ -10,7 +10,7 @@ import org.springframework.context.annotation.ComponentScan;
 
 @SpringBootApplication
 //@MapperScan("com.wsh.hpu.admin.mapper")
-@ComponentScan(basePackages = "com.wsh.hpu")
+@ComponentScan(basePackages = {"com.wsh.hpu.admin","com.wsh.hpu.common","com.wsh.hpu.security"})
 @EnableConfigurationProperties({JwtProperties.class, OssProperties.class})
 public class MallAdminApplication {
     

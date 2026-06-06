@@ -3,8 +3,8 @@ package com.wsh.hpu.portal.service.Impl;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.wsh.hpu.common.context.BaseContext;
 import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.security.util.SecurityUtils;
 import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.user.UmsMemberReceiveAddressDTO;
 import com.wsh.hpu.pojo.entity.user.UmsMemberReceiveAddress;
@@ -33,7 +33,7 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
 
     // 获取地址缓存的key
     private String addressKey() {
-        return ADDRESS_KEY_PREFIX + BaseContext.getCurrentId();
+        return ADDRESS_KEY_PREFIX + SecurityUtils.getCurrentUserId();
     }
 
     /** 删除用户地址缓存 */
@@ -53,7 +53,7 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
      */
     @Override
     public void add(UmsMemberReceiveAddressDTO addressDTO) {
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         
         LambdaQueryWrapper<UmsMemberReceiveAddress> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(UmsMemberReceiveAddress::getMemberId, memberId);
@@ -92,7 +92,7 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
             ).collect(Collectors.toList());
         }
 
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         
         LambdaQueryWrapper<UmsMemberReceiveAddress> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(UmsMemberReceiveAddress::getMemberId, memberId);
@@ -118,7 +118,7 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
      */
     @Override
     public UmsMemberReceiveAddress getAddress(Long id) {
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         //查redis
         Object cached = stringRedisTemplate.opsForHash().get(addressKey(),
                 String.valueOf(id));
@@ -151,7 +151,7 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
      */
     @Override
     public void update(Long id, UmsMemberReceiveAddressDTO addressDTO) {
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         
         UmsMemberReceiveAddress address = addressMapper.selectById(id);
         if(address == null){
@@ -178,7 +178,7 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
      */
     @Override
     public void delete(Long id) {
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         
         UmsMemberReceiveAddress address = addressMapper.selectById(id);
         if(address == null){
@@ -201,7 +201,7 @@ public class UmsMemberReceiveAddressServiceImpl implements UmsMemberReceiveAddre
     @Transactional
     @Override
     public void setDefault(Long id) {
-        Long memberId = BaseContext.getCurrentId();
+        Long memberId = SecurityUtils.getCurrentUserId();
         
         UmsMemberReceiveAddress address = addressMapper.selectById(id);
         if(address == null){

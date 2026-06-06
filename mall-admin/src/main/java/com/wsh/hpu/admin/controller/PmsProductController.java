@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/product")
+@RequestMapping("/admin/product")
 @Slf4j
 @Tag(name = "商品管理")
 public class PmsProductController {

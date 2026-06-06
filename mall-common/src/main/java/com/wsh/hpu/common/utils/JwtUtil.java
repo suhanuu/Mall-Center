@@ -1,6 +1,5 @@
 package com.wsh.hpu.common.utils;
 
-import com.wsh.hpu.common.context.BaseContext;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;

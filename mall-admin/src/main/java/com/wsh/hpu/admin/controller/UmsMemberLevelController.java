@@ -15,7 +15,7 @@ import java.util.List;
 
 @RestController
 @Slf4j
-@RequestMapping("/memberLevel")
+@RequestMapping("/admin/memberLevel")
 @Tag(name = "会员等级管理")
 public class UmsMemberLevelController {
 

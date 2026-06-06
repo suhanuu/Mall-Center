@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/orderSetting")
+@RequestMapping("/admin/orderSetting")
 @Tag(name = "订单设置管理")
 @Slf4j
 public class OrderSettingController {

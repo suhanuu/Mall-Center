@@ -2,8 +2,8 @@ package com.wsh.hpu.portal.service.Impl;
 
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.wsh.hpu.common.context.BaseContext;
 import com.wsh.hpu.common.constant.MessageConstant;
+import com.wsh.hpu.security.util.SecurityUtils;
 import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.user.OmsCartItemDTO;
 import com.wsh.hpu.pojo.entity.admin.PmsProduct;
@@ -35,7 +35,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
 
     // 获取当前用户的购物车 Redis key
     private String cartKey() {
-        return CART_KEY_PREFIX + BaseContext.getCurrentId();
+        return CART_KEY_PREFIX + SecurityUtils.getCurrentUserId();
     }
 
     /**
@@ -72,7 +72,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
             OmsCartItem omsCartItem = new OmsCartItem();
             omsCartItem.setProductId(pmsProduct.getId());
             omsCartItem.setProductSkuId(omsCartItemDTO.getProductSkuId());
-            omsCartItem.setMemberId(BaseContext.getCurrentId());
+            omsCartItem.setMemberId(SecurityUtils.getCurrentUserId());
             omsCartItem.setProductName(pmsProduct.getName());
             omsCartItem.setProductPic(pmsProduct.getPic());
             omsCartItem.setPrice(pmsProduct.getPrice());
@@ -103,7 +103,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
 
         }
         //3、没有命中 获取数据库数据
-        Long userid = BaseContext.getCurrentId();
+        Long userid = SecurityUtils.getCurrentUserId();
         List<OmsCartItem> omsCartItems = omsCartItemMapper.selectList(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getMemberId, userid));
         if(omsCartItems == null || omsCartItems.isEmpty())
         {
@@ -162,7 +162,7 @@ public class OmsCartItemServiceImpl implements OmsCartItemService {
      */
     @Override
     public void deleteAll() {
-        Long userid = BaseContext.getCurrentId();
+        Long userid = SecurityUtils.getCurrentUserId();
         List<OmsCartItem> omsCartItems = omsCartItemMapper.selectList(new LambdaQueryWrapper<OmsCartItem>().eq(OmsCartItem::getMemberId, userid));
         if(omsCartItems == null || omsCartItems.isEmpty())
         {
