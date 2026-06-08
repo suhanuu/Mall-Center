@@ -8,6 +8,15 @@ spring:
     allow-bean-definition-overriding: true
   elasticsearch:
     uris: ${mall.elasticsearch.uris}
+  data:
+    redis:
+      host: ${mall.redis.host}
+      port: ${mall.redis.port}
+      password: ${mall.redis.password}
+      database: ${mall.redis.database}
+  mvc:
+    contentnegotiation:
+      favor-parameter: false
 
 springdoc:
   api-docs:

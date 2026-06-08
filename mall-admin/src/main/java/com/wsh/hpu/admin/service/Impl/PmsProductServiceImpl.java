@@ -3,29 +3,38 @@ package com.wsh.hpu.admin.service.Impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.wsh.hpu.admin.client.SearchClient;
 import com.wsh.hpu.admin.mapper.PmsProductCategoryMapper;
 import com.wsh.hpu.admin.mapper.PmsProductMapper;
 import com.wsh.hpu.admin.mapper.PmsSkuStockMapper;
+import com.wsh.hpu.admin.service.PmsBrandService;
 import com.wsh.hpu.admin.service.PmsProductService;
+import com.wsh.hpu.admin.util.EsProductConverter;
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.constant.MessageConstant;
 import com.wsh.hpu.common.exception.BaseException;
 import com.wsh.hpu.pojo.dto.admin.PmsProductDTO;
 import com.wsh.hpu.pojo.dto.admin.PmsProductPageDTO;
 import com.wsh.hpu.pojo.dto.admin.PmsSkuStockDTO;
+import com.wsh.hpu.pojo.entity.admin.PmsBrand;
 import com.wsh.hpu.pojo.entity.admin.PmsProduct;
 import com.wsh.hpu.pojo.entity.admin.PmsProductCategory;
 import com.wsh.hpu.pojo.entity.admin.PmsSkuStock;
+import com.wsh.hpu.pojo.vo.admin.PmsBrandVO;
 import com.wsh.hpu.pojo.vo.admin.PmsProductVO;
 import com.wsh.hpu.pojo.vo.admin.PmsSkuStockVO;
+import com.wsh.hpu.search.document.EsProduct;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@Slf4j
 public class PmsProductServiceImpl implements PmsProductService {
 
     private static final String CACHE_PRODUCT_DETAIL = "cache:product:detail:";
@@ -38,6 +47,10 @@ public class PmsProductServiceImpl implements PmsProductService {
     private PmsProductCategoryMapper pmsProductCategoryMapper;
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
+    @Autowired
+    private SearchClient searchClient;
+    @Autowired
+    private PmsBrandService pmsBrandService;
 
     /**
      * 删除缓存
@@ -63,6 +76,8 @@ public class PmsProductServiceImpl implements PmsProductService {
             //插入SKU
             pmsSkuStockMapper.insert(pmsSkuStock);
         }
+        //同步到ES
+        syncToEs(pmsProduct.getId());
 
     }
 
@@ -164,6 +179,9 @@ public class PmsProductServiceImpl implements PmsProductService {
         }
         //删除缓存
         deleteBrandCache(id);
+
+        //同步到ES
+        syncToEs(id);
     }
 
     /**
@@ -176,6 +194,9 @@ public class PmsProductServiceImpl implements PmsProductService {
         pmsProductMapper.updatePublishStatus(ids,publishStatus);
         //删除缓存
         ids.forEach(this::deleteBrandCache);
+        //同步到ES
+        ids.forEach(this::syncToEs);
+
     }
 
     /**
@@ -188,5 +209,85 @@ public class PmsProductServiceImpl implements PmsProductService {
         pmsProductMapper.updateDeleteStatus(ids,deleteStatus);
         //删除缓存
         ids.forEach(this::deleteBrandCache);
+        //同步到ES
+        ids.forEach(this::syncToEs);
     }
+
+    /**
+     * 全量重建ES索引
+     * @return
+     */
+    @Override
+    public int rebuildEs() {
+        List<PmsProduct> allProducts = pmsProductMapper.selectList(null);
+        List<EsProduct> esProducts = new ArrayList<>();
+        int successCount = 0;
+
+        for (PmsProduct product : allProducts) {
+            try {
+                PmsBrandVO brand = null;
+                PmsProductCategory category = null;
+                if (product.getBrandId() != null) {
+                    brand = pmsBrandService.getBrandById(product.getBrandId());
+                }
+                if (product.getProductCategoryId() != null) {
+                    category = pmsProductCategoryMapper.selectById(product.getProductCategoryId());
+                }
+
+                EsProduct esProduct = EsProductConverter.build(product, brand, category);
+
+                if (product.getPublishStatus() == 0 || product.getDeleteStatus() == 1) {
+                    searchClient.deleteProduct(product.getId());
+                } else {
+                    esProducts.add(esProduct);
+                    successCount++;
+                }
+
+                if (esProducts.size() >= 500) {
+                    searchClient.batchSync(new ArrayList<>(esProducts));
+                    esProducts.clear();
+                }
+            } catch (Exception e) {
+                log.error("重建ES索引失败: productId={}, error={}", product.getId(), e.getMessage());
+            }
+        }
+
+        if (!esProducts.isEmpty()) {
+            searchClient.batchSync(esProducts);
+        }
+
+        return successCount;
+    }
+    /**
+     * 同步商品到ES
+     * @param productId
+     */
+    private void syncToEs(Long productId) {
+        try {
+            PmsProduct product = pmsProductMapper.selectById(productId);
+            if (product == null) return;
+
+            PmsBrandVO brand = null;
+            PmsProductCategory category = null;
+            if (product.getBrandId() != null) {
+                brand = pmsBrandService.getBrandById(product.getBrandId());
+            }
+            if (product.getProductCategoryId() != null) {
+                category = pmsProductCategoryMapper.selectById(product.getProductCategoryId());
+            }
+
+            EsProduct esProduct = EsProductConverter.build(product, brand, category);
+
+            if (product.getPublishStatus() == 0 || product.getDeleteStatus() == 1) {
+                searchClient.deleteProduct(productId);
+            } else {
+                searchClient.syncProduct(esProduct);
+            }
+        } catch (Exception e) {
+            log.error("同步ES失败: productId={}, error={}", productId,
+                    e.getMessage());
+        }
+    }
+
+
 }

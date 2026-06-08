@@ -73,6 +73,10 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.wsh.hpu</groupId>
+            <artifactId>mall-search</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

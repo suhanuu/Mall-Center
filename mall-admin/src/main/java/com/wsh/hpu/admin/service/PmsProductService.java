@@ -48,4 +48,10 @@ public interface PmsProductService {
      * @param deleteStatus
      */
     void updateDeleteStatus(List<Long> ids, Integer deleteStatus);
+
+    /**
+     * 重建ES索引
+     * @return
+     */
+    int rebuildEs();
 }

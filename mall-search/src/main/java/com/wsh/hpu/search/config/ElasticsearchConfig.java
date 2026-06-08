@@ -1,9 +1,13 @@
 package com.wsh.hpu.search.config;
 
-
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wsh.hpu.common.config.JacksonObjectMapper;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.data.elasticsearch.repository.config.EnableElasticsearchRepositories;
-
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Elasticsearch 配置类
@@ -12,5 +16,23 @@ import org.springframework.data.elasticsearch.repository.config.EnableElasticsea
  */
 @Configuration
 @EnableElasticsearchRepositories("com.wsh.hpu.search.repository")
-public class ElasticsearchConfig {
+public class ElasticsearchConfig implements WebMvcConfigurer {
+
+    @Bean
+    @Primary
+    public ObjectMapper jacksonObjectMapper() {
+        return new JacksonObjectMapper();
+    }
+
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**")
+                .allowedOriginPatterns("*")
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                .allowedHeaders("*")
+                .allowCredentials(true)
+                .maxAge(3600);
+    }
+
 }
+

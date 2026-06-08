@@ -105,6 +105,13 @@ public class PmsProductController {
         return Result.success();
     }
 
+    @PutMapping("/rebuildEs")
+    @Operation(summary = "全量重建ES索引")
+    public Result<Integer> rebuildEs() {
+        log.info("重建ES索引");
+        int count = pmsProductService.rebuildEs();
+        return Result.success(count);
+    }
 
 
 

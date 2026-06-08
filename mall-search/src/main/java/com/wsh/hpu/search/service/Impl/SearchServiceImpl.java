@@ -67,10 +67,10 @@ public class SearchServiceImpl implements SearchService {
         }
         if(productSearchDTO.getProductCategoryId()!=null){
             filterClauses.add(
-                    Query.of(q->q.term(t->t.field("categoryId").value(productSearchDTO.getProductCategoryId())))
+                    Query.of(q->q.term(t->t.field("productCategoryId").value(productSearchDTO.getProductCategoryId())))
             );
         }
-        if(productSearchDTO.getMinPrice()!=null&&productSearchDTO.getMaxPrice()!=null){
+        if(productSearchDTO.getMinPrice()!=null || productSearchDTO.getMaxPrice()!=null){
             filterClauses.add(
                     Query.of(q->q.range(r->{
                         var builder = r.field("price");
@@ -85,7 +85,9 @@ public class SearchServiceImpl implements SearchService {
 
         //2、构建排序
         List<SortOptions> sortList = new ArrayList<>();
-        switch (productSearchDTO.getSort()){
+        Integer sort = productSearchDTO.getSort();
+        if (sort == null) sort = 0;
+        switch (sort){
             case 1 -> sortList.add(SortOptions.of(s->s.field(f->
                     f.field("price").order(SortOrder.Asc))));
             case 2 -> sortList.add(SortOptions.of(s->s.field(f->
