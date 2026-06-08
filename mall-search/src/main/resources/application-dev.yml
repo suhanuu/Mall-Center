@@ -6,3 +6,8 @@ mall:
     port: 6379
     password: 1234
     database: 4
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest

@@ -21,7 +21,12 @@ mall:
     access-key-secret: h79pG3oePuFJVAzChUcHsIFUAT6UAR
     bucket-name: wsh-mall-master
     endpoint: oss-cn-beijing.aliyuncs.com
-
+  #rabbitmq
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
 
 
 

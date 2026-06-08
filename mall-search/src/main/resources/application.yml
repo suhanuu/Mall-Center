@@ -8,15 +8,17 @@ spring:
     allow-bean-definition-overriding: true
   elasticsearch:
     uris: ${mall.elasticsearch.uris}
+  rabbitmq: # ← 新增这一段
+    host: ${mall.rabbitmq.host}
+    port: ${mall.rabbitmq.port}
+    username: ${mall.rabbitmq.username}
+    password: ${mall.rabbitmq.password}
   data:
     redis:
       host: ${mall.redis.host}
       port: ${mall.redis.port}
       password: ${mall.redis.password}
       database: ${mall.redis.database}
-  mvc:
-    contentnegotiation:
-      favor-parameter: false
 
 springdoc:
   api-docs:

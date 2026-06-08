@@ -29,6 +29,11 @@ spring:
       port: ${mall.redis.port}
       password: ${mall.redis.password}
       database: ${mall.redis.database}
+  rabbitmq: # ← 新增这一段
+    host: ${mall.rabbitmq.host}
+    port: ${mall.rabbitmq.port}
+    username: ${mall.rabbitmq.username}
+    password: ${mall.rabbitmq.password}
 
 # 阿里云OSS配置
 aliyun:
