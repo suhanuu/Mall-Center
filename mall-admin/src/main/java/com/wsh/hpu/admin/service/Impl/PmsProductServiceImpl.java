@@ -25,6 +25,7 @@ import com.wsh.hpu.pojo.vo.admin.PmsProductVO;
 import com.wsh.hpu.pojo.vo.admin.PmsSkuStockVO;
 import com.wsh.hpu.search.document.EsProduct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -32,7 +33,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-
+import static com.wsh.hpu.admin.config.RabbitMQConfig.EXCHANGE;
+import static com.wsh.hpu.admin.config.RabbitMQConfig.SYNC_ROUTING_KEY;
+import static com.wsh.hpu.admin.config.RabbitMQConfig.DELETE_ROUTING_KEY;
 @Service
 @Slf4j
 public class PmsProductServiceImpl implements PmsProductService {
@@ -51,6 +54,8 @@ public class PmsProductServiceImpl implements PmsProductService {
     private SearchClient searchClient;
     @Autowired
     private PmsBrandService pmsBrandService;
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
 
     /**
      * 删除缓存
@@ -237,15 +242,20 @@ public class PmsProductServiceImpl implements PmsProductService {
                 EsProduct esProduct = EsProductConverter.build(product, brand, category);
 
                 if (product.getPublishStatus() == 0 || product.getDeleteStatus() == 1) {
-                    searchClient.deleteProduct(product.getId());
+//                    searchClient.deleteProduct(product.getId());
+                    rabbitTemplate.convertAndSend(EXCHANGE, DELETE_ROUTING_KEY, product.getId());
                 } else {
                     esProducts.add(esProduct);
                     successCount++;
                 }
 
                 if (esProducts.size() >= 500) {
-                    searchClient.batchSync(new ArrayList<>(esProducts));
+//                    searchClient.batchSync(new ArrayList<>(esProducts));
+                    for (EsProduct ep : esProducts) {
+                        rabbitTemplate.convertAndSend(EXCHANGE, SYNC_ROUTING_KEY, ep);
+                    }
                     esProducts.clear();
+
                 }
             } catch (Exception e) {
                 log.error("重建ES索引失败: productId={}, error={}", product.getId(), e.getMessage());
@@ -253,8 +263,12 @@ public class PmsProductServiceImpl implements PmsProductService {
         }
 
         if (!esProducts.isEmpty()) {
-            searchClient.batchSync(esProducts);
+//            searchClient.batchSync(esProducts);
+            for (EsProduct ep : esProducts) {
+                rabbitTemplate.convertAndSend(EXCHANGE, SYNC_ROUTING_KEY, ep);
+            }
         }
+
 
         return successCount;
     }
@@ -279,9 +293,12 @@ public class PmsProductServiceImpl implements PmsProductService {
             EsProduct esProduct = EsProductConverter.build(product, brand, category);
 
             if (product.getPublishStatus() == 0 || product.getDeleteStatus() == 1) {
-                searchClient.deleteProduct(productId);
+//                searchClient.deleteProduct(productId);
+                rabbitTemplate.convertAndSend(EXCHANGE, DELETE_ROUTING_KEY, productId);
             } else {
-                searchClient.syncProduct(esProduct);
+
+//                searchClient.syncProduct(esProduct);
+                rabbitTemplate.convertAndSend(EXCHANGE, SYNC_ROUTING_KEY, esProduct);
             }
         } catch (Exception e) {
             log.error("同步ES失败: productId={}, error={}", productId,
