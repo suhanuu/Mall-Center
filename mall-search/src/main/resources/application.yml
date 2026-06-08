@@ -1,0 +1,25 @@
+server:
+  port: 8087
+
+spring:
+  profiles:
+    active: dev
+  main:
+    allow-bean-definition-overriding: true
+  elasticsearch:
+    uris: ${mall.elasticsearch.uris}
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+logging:
+  level:
+    root: INFO
+    com.wsh.hpu.search: DEBUG
