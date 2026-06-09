@@ -5,6 +5,7 @@ import com.wsh.hpu.search.document.EsProduct;
 import com.wsh.hpu.search.repository.ESProductRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +25,8 @@ public class ProductSyncListener {
      * 监听同步队列 —— 新增/修改商品
      * @param esProduct 消息体（JSON 自动反序列化为 EsProduct 对象）
      */
-    @RabbitListener(queues = "mall.product.sync")
+
+    @RabbitListener(queues = "mall.product.sync", containerFactory = "rabbitListenerContainerFactory")
     public void handleSync(EsProduct esProduct){
         log.info("收到同步消息: id={}, name={}", esProduct.getId(),
                 esProduct.getName());
@@ -42,7 +44,7 @@ public class ProductSyncListener {
      * 监听删除队列 —— 下架/删除商品
      * @param productId 消息体（JSON 自动反序列化为 Long）
      */
-    @RabbitListener(queues = "mall.product.delete")
+    @RabbitListener(queues = "mall.product.delete", containerFactory = "rabbitListenerContainerFactory")
     public void handleDelete(Long productId) {
         log.info("收到删除消息: id={}", productId);
         try {
