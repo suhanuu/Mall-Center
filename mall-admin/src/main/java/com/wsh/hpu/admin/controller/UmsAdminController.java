@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -77,6 +78,7 @@ public class UmsAdminController {
      */
     @GetMapping("/list")
     @Operation(summary = "用户列表")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
     public Result<PageResult> userList(AdminPageDTO adminPageDTO)
     {
         log.info("用户分页{}", adminPageDTO);
@@ -85,6 +87,7 @@ public class UmsAdminController {
     }
     @GetMapping("/{id}")
     @Operation(summary = "获取单个用户")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
     public Result<UmsAdminVO> getUser(@PathVariable("id") Long id)
     {
         log.info("获取用户{}", id);
@@ -99,6 +102,7 @@ public class UmsAdminController {
      */
     @PostMapping("/update/{id}")
     @Operation(summary = "更新用户")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
     public Result updateUser(@PathVariable Long id, @Valid @RequestBody UmsAdminDTO umsAdminDTO) {
         log.info("用户id:{},更新用户{}", id,umsAdminDTO);
         umsAdminService.updateUser(id, umsAdminDTO);
@@ -112,6 +116,7 @@ public class UmsAdminController {
      */
     @DeleteMapping("/delete/{id}")
     @Operation(summary = "删除用户")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
     public Result deleteUser(@PathVariable Long id) {
         log.info("用户id:{},删除用户", id);
         umsAdminService.deleteUser(id);
@@ -120,6 +125,7 @@ public class UmsAdminController {
 
     @PostMapping("/updateStatus/{id}")
     @Operation(summary = "更新用户状态")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
     public Result updateStatus(@PathVariable Long id, @RequestParam Integer status) {
         log.info("用户id:{},更新用户状态{}", id, status);
         umsAdminService.updateStatus(id, status);

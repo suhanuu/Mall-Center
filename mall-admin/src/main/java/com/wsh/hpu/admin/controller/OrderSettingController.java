@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,7 +26,8 @@ public class OrderSettingController {
      * @return
      */
     @GetMapping("/{id}")
-    @Operation(summary = "获取订单设置")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="获取订单设置")
     public Result getOrderSetting(@PathVariable Long id) {
         log.info("获取订单设置{}", id);
         OrderSettingVO orderSettingVO = orderSettingService.getOrderSetting(id);
@@ -39,7 +41,8 @@ public class OrderSettingController {
      * @return
      */
     @PutMapping("/update/{id}")
-    @Operation(summary = "修改订单设置")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="修改订单设置")
     public Result updateOrderSetting(@PathVariable Long id, @RequestBody OrderSettingDTO orderSettingDTO) {
         log.info("修改订单设置{}", id);
         orderSettingService.updateOrderSetting(id, orderSettingDTO);

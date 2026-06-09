@@ -1,8 +1,11 @@
 package com.wsh.hpu.admin.service.Impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.wsh.hpu.admin.mapper.UmsAdminMapper;
+import com.wsh.hpu.admin.mapper.UmsAdminRoleMapper;
+import com.wsh.hpu.admin.mapper.UmsRoleMapper;
 import com.wsh.hpu.admin.service.UmsAdminService;
 import com.wsh.hpu.common.Api.PageResult;
 import com.wsh.hpu.common.constant.MessageConstant;
@@ -14,6 +17,8 @@ import com.wsh.hpu.pojo.dto.admin.AdminLoginDTO;
 import com.wsh.hpu.pojo.dto.admin.AdminPageDTO;
 import com.wsh.hpu.pojo.dto.admin.UmsAdminDTO;
 import com.wsh.hpu.pojo.entity.admin.UmsAdmin;
+import com.wsh.hpu.pojo.entity.admin.UmsAdminRole;
+import com.wsh.hpu.pojo.entity.admin.UmsRole;
 import com.wsh.hpu.pojo.vo.admin.AdminLoginVO;
 import com.wsh.hpu.pojo.vo.admin.UmsAdminVO;
 import com.wsh.hpu.security.token.JwtTokenProvider;
@@ -43,6 +48,11 @@ public class UmsAdminSeviceImpl implements UmsAdminService {
 //    private StringRedisTemplate stringRedisTemplate;
 
     @Autowired
+    private UmsAdminRoleMapper umsAdminRoleMapper;
+    @Autowired
+    private UmsRoleMapper umsRoleMapper;
+
+    @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
     /**
@@ -63,6 +73,20 @@ public class UmsAdminSeviceImpl implements UmsAdminService {
         umsAdmin.setStatus(1);//账号状态 1:启用 0：禁用
         // 插入数据库
         umsAdminMapper.insert(umsAdmin);
+
+        // 自动分配默认角色：EDITOR（只读权限）
+        UmsRole defaultRole = umsRoleMapper.selectOne(
+                new LambdaQueryWrapper<UmsRole>().eq(UmsRole::getCode, "EDITOR")
+        );
+        if (defaultRole != null) {
+            umsAdminRoleMapper.insert(
+                    UmsAdminRole.builder()
+                            .adminId(umsAdmin.getId())
+                            .roleId(defaultRole.getId())
+                            .build()
+            );
+        }
+
         return new UmsAdminVO().builder()
                 .id(umsAdmin.getId())
                 .username(umsAdmin.getUsername())

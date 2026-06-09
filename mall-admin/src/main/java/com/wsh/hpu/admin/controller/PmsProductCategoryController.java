@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,7 +31,8 @@ public class PmsProductCategoryController {
      * @return
      */
     @GetMapping("/list/{parentId}")
-    @Operation(summary = "分页查询分类")
+    @PreAuthorize("hasAuthority('pms:category:manage')")
+    @Operation(summary ="分页查询分类")
     public Result<PageResult> list(@PathVariable Long parentId, PmsProductCategoryPageDTO pmsProductCategoryPageDTO) {
         log.info("分页查询分类{}", parentId);
         PageResult result = pmsProductCategoryService.list(parentId, pmsProductCategoryPageDTO);
@@ -42,7 +44,8 @@ public class PmsProductCategoryController {
      * @return
      */
     @GetMapping("/list/withChildren")
-    @Operation(summary = "获取分类及其子分类")
+    @PreAuthorize("hasAuthority('pms:category:manage')")
+    @Operation(summary ="获取分类及其子分类")
     public Result<List<PmsProductCategoryVO>> listWithChildren() {
         log.info("获取分类及其子分类");
         List<PmsProductCategoryVO> result = pmsProductCategoryService.listWithChildren();
@@ -55,7 +58,8 @@ public class PmsProductCategoryController {
      * @return
      */
     @GetMapping("/{id}")
-    @Operation(summary = "获取分类详情")
+    @PreAuthorize("hasAuthority('pms:category:manage')")
+    @Operation(summary ="获取分类详情")
     public Result<PmsProductCategoryVO> get(@PathVariable Long id) {
         log.info("获取分类详情{}", id);
         PmsProductCategoryVO result = pmsProductCategoryService.get(id);
@@ -68,7 +72,8 @@ public class PmsProductCategoryController {
      * @return
      */
     @PostMapping("/create")
-    @Operation(summary = "添加分类")
+    @PreAuthorize("hasAuthority('pms:category:manage')")
+    @Operation(summary ="添加分类")
     public Result create(@RequestBody @Valid PmsProductCategoryDTO pmsProductCategoryDTO) {
         log.info("添加分类{}", pmsProductCategoryDTO);
         pmsProductCategoryService.create(pmsProductCategoryDTO);
@@ -82,7 +87,8 @@ public class PmsProductCategoryController {
      * @return
      */
     @PutMapping("/update/{id}")
-    @Operation(summary = "修改分类")
+    @PreAuthorize("hasAuthority('pms:category:manage')")
+    @Operation(summary ="修改分类")
     public Result update(@PathVariable Long id, @RequestBody @Valid PmsProductCategoryDTO pmsProductCategoryDTO) {
         log.info("修改分类{}", pmsProductCategoryDTO);
         pmsProductCategoryService.update(id, pmsProductCategoryDTO);
@@ -95,7 +101,8 @@ public class PmsProductCategoryController {
      * @return
      */
     @DeleteMapping("/delete/{id}")
-    @Operation(summary = "删除分类")
+    @PreAuthorize("hasAuthority('pms:category:manage')")
+    @Operation(summary ="删除分类")
     public Result delete(@PathVariable Long id) {
         log.info("删除分类{}", id);
         pmsProductCategoryService.delete(id);
@@ -110,7 +117,8 @@ public class PmsProductCategoryController {
      */
 
     @PutMapping("/update/showStatus")
-    @Operation(summary = "修改显示状态")
+    @PreAuthorize("hasAuthority('pms:category:manage')")
+    @Operation(summary ="修改显示状态")
     public Result updateShowStatus(@RequestParam("ids") List<Long> ids,
                                    @RequestParam("showStatus") Integer showStatus) {
         log.info("修改显示状态");
@@ -119,7 +127,8 @@ public class PmsProductCategoryController {
     }
 
     @PutMapping("/update/navStatus")
-    @Operation(summary = "批量修改导航栏显示状态")
+    @PreAuthorize("hasAuthority('pms:category:manage')")
+    @Operation(summary ="批量修改导航栏显示状态")
     public Result updateNavStatus(@RequestParam("ids") List<Long> ids,
                                   @RequestParam("navStatus") Integer navStatus) {
         log.info("修改导航栏显示状态");

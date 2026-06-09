@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,7 +30,8 @@ public class OmsOrderController {
      * @return
      */
     @GetMapping("/list")
-    @Operation(summary = "分页查询订单")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="分页查询订单")
     public Result<PageResult> list(OmsOrderPageDTO omsOrderPageDTO) {
         log.info("分页查询订单{}", omsOrderPageDTO);
         PageResult pageResult = omsOrderService.list(omsOrderPageDTO);
@@ -42,7 +44,8 @@ public class OmsOrderController {
      * @return omsOrderVO
      */
     @GetMapping("/{id}")
-    @Operation(summary = "获取订单详情")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="获取订单详情")
     public Result<OmsOrderVO> getOrder(@PathVariable Long id) {
         log.info("获取订单{}详情", id);
         OmsOrderVO omsOrderVO = omsOrderService.getOrder(id);
@@ -56,7 +59,8 @@ public class OmsOrderController {
      * @return
      */
     @PostMapping("/update/delivery")
-    @Operation(summary = "批量发货")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="批量发货")
     public Result updateDelivery(@RequestBody OmsOrderDTO omsOrderDTO) {
         log.info("修改订单发货信息{}", omsOrderDTO);
         omsOrderService.updateDelivery(omsOrderDTO);
@@ -70,7 +74,8 @@ public class OmsOrderController {
      */
 
     @PostMapping("/update/close")
-    @Operation(summary = "批量关闭订单")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="批量关闭订单")
     public Result updateClose(@RequestParam List<Long> ids){
         log.info("批量关闭订单{}", ids);
         omsOrderService.updateClose(ids);
@@ -83,7 +88,8 @@ public class OmsOrderController {
      * @return
      */
     @DeleteMapping("/delete")
-    @Operation(summary = "批量删除订单")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="批量删除订单")
     public Result delete(@RequestParam List<Long> ids){
         log.info("批量删除订单{}", ids);
         omsOrderService.delete(ids);
@@ -96,7 +102,8 @@ public class OmsOrderController {
      * @return
      */
     @PutMapping("/update/receiverInfo")
-    @Operation(summary = "修改订单收货人信息")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="修改订单收货人信息")
     public Result updateReceiverInfo(@RequestBody OmsOrderUpdateAdressDTO omsOrderUpdateAdressDTO){
         log.info("修改订单收货人信息{}", omsOrderUpdateAdressDTO);
         omsOrderService.updateReceiverInfo(omsOrderUpdateAdressDTO);
@@ -110,7 +117,8 @@ public class OmsOrderController {
      * @return
      */
     @PutMapping("/update/note")
-    @Operation(summary = "修改备注")
+    @PreAuthorize("hasAuthority('oms:order:view')")
+    @Operation(summary ="修改备注")
     public Result updateNote(@RequestParam Long orderId, @RequestParam String note){
         log.info("修改订单备注{}", orderId);
         omsOrderService.updateNote(orderId, note);

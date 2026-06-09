@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,7 +24,8 @@ public class UmsMemberLevelController {
     private UmsMemberLevelService umsMemberLevelService;
 
     @GetMapping("/listAll")
-    @Operation(summary = "获取所有会员等级")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
+    @Operation(summary ="获取所有会员等级")
     public Result<List<UmsMemberLevel>> listAll() {
         log.info("获取所有会员等级");
         List<UmsMemberLevel> result = umsMemberLevelService.listAll();
@@ -31,7 +33,8 @@ public class UmsMemberLevelController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "获取会员等级详情")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
+    @Operation(summary ="获取会员等级详情")
     public Result<UmsMemberLevel> getById(@PathVariable Long id) {
         log.info("获取会员等级详情: {}", id);
         UmsMemberLevel result = umsMemberLevelService.getById(id);
@@ -39,7 +42,8 @@ public class UmsMemberLevelController {
     }
 
     @PostMapping("/create")
-    @Operation(summary = "创建会员等级")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
+    @Operation(summary ="创建会员等级")
     public Result create(@Valid @RequestBody UmsMemberLevelDTO dto) {
         log.info("创建会员等级: {}", dto);
         umsMemberLevelService.create(dto);
@@ -47,7 +51,8 @@ public class UmsMemberLevelController {
     }
 
     @PostMapping("/update/{id}")
-    @Operation(summary = "修改会员等级")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
+    @Operation(summary ="修改会员等级")
     public Result update(@PathVariable Long id, @Valid @RequestBody UmsMemberLevelDTO dto) {
         log.info("修改会员等级: id={}, {}", id, dto);
         umsMemberLevelService.update(id, dto);
@@ -55,7 +60,8 @@ public class UmsMemberLevelController {
     }
 
     @DeleteMapping("/delete/{id}")
-    @Operation(summary = "删除会员等级")
+    @PreAuthorize("hasAuthority('ums:admin:manage')")
+    @Operation(summary ="删除会员等级")
     public Result delete(@PathVariable Long id) {
         log.info("删除会员等级: {}", id);
         umsMemberLevelService.delete(id);

@@ -68,8 +68,12 @@
                                   "/sso/sendAuthCode"
                           ).permitAll()
                           // 支付异步回调 —允许匿名（支付宝调用）
-
-  .requestMatchers("/payNotify/**").permitAll()
+                          .requestMatchers("/payNotify/**").permitAll()
+                          // 商品浏览 — 允许匿名访问
+                          .requestMatchers(
+                                  "/product/**",
+                                  "/brand/**"
+                          ).permitAll()
                           // Knife4j / Swagger 文档 —允许匿名
                           .requestMatchers(
                                   "/doc.html",
@@ -77,7 +81,7 @@
                                   "/v3/api-docs/**",
                                   "/swagger-resources/**"
                           ).permitAll()
-                          // 其他所有请求 — 需要认证
+                          // 其他所有请求（购物车、订单、地址等）— 需要认证
                           .anyRequest().authenticated()
                   )
 

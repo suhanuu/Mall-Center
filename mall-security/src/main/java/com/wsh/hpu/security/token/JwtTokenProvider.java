@@ -2,6 +2,7 @@ package com.wsh.hpu.security.token;
 
 import com.wsh.hpu.common.properties.JwtProperties;
 import com.wsh.hpu.common.utils.JwtUtil;
+import com.wsh.hpu.security.user.AdminUserDetailsLoader;
 import com.wsh.hpu.security.user.JwtUserDetails;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +25,9 @@ public class JwtTokenProvider {
     private JwtProperties jwtProperties;
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
+
+    @Autowired(required = false)
+    private AdminUserDetailsLoader adminUserDetailsLoader;
 
     /**
      * Redis 中存储 token 的 key 前缀。
@@ -55,8 +59,14 @@ public class JwtTokenProvider {
         );
         Long  userId = Long.valueOf(claims.get("id").toString());
         String username = claims.get("username").toString();
-        //todo  // 构建 UserDetails（现在权限为空，后续步骤从数据库或 JWT claims 中加载）
-        JwtUserDetails userDetails = new JwtUserDetails(userId, username);
+
+        // 加载用户权限：Admin 端有 RBAC，Portal 端无（可选注入）
+        JwtUserDetails userDetails;
+        if (adminUserDetailsLoader != null) {
+            userDetails = (JwtUserDetails) adminUserDetailsLoader.loadUserByUserId(userId);
+        } else {
+            userDetails = new JwtUserDetails(userId, username);
+        }
         // UsernamePasswordAuthenticationToken 的三个参数：
         //   principal   — 用户身份（UserDetails）
         //   credentials — 凭证（JWT 场景下不需要，填 null）
