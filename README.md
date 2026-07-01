@@ -59,7 +59,7 @@ mall-master/
 │       ├── exception/               # 自定义异常
 │       ├── properties/              # 配置属性类（JWT、OSS）
 │       └── utils/                   # 工具类（OSS、密码加密）
-├── mall-mbg/                        # MyBatis Generator 模块（待生成代码）
+├── mall-mbg/                        # MyBatis Generator 模块
 ├── mall-security/                   # 安全认证模块（Spring Security + JWT）
 │   └── src/main/java/com/wsh/hpu/security/
 │       ├── filter/                  # JWT 认证过滤器
@@ -503,3 +503,4 @@ java -jar mall-search/target/mall-search-1.0-SNAPSHOT.jar --spring.profiles.acti
 生产环境需额外添加 `application-prod.yml` 配置生产数据库、Redis、ES 地址等。
 
 ---
+日期：2026年7月1日
